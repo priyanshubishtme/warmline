@@ -4,16 +4,16 @@ import { Button, Field, Sheet, TextArea, TextInput } from '../../components/ui.j
 import ItemPicker from '../../components/ItemPicker.jsx';
 import { SheetHead, WaitingArt } from '../../components/Ornaments.jsx';
 
-const EMPTY = { kind: 'offer', item: 'blanket', zoneId: '', description: '', displayName: '', contact: '' };
+const EMPTY = { kind: 'offer', item: 'blanket', zoneId: '', custom: false, customLocation: '', description: '', displayName: '', contact: '' };
 
-export default function PostSheet({ open, onClose, meta, defaultName, defaultZone, onCreate, submitting }) {
+export default function PostSheet({ open, onClose, meta, defaultName, defaultZone, defaultLandmark = null, onCreate, submitting }) {
   const [form, setForm] = useState({ ...EMPTY, zoneId: defaultZone || '' });
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     if (!open) return;
-    setForm((current) => ({ ...EMPTY, displayName: defaultName, kind: current.kind, zoneId: defaultZone || current.zoneId || meta?.zones?.[0]?.id || '' }));
+    setForm((current) => ({ ...EMPTY, custom: defaultLandmark !== null, customLocation: defaultLandmark || '', displayName: defaultName, kind: current.kind, zoneId: defaultZone || current.zoneId || meta?.zones?.[0]?.id || '' }));
     setErrors({});
     setStep(0);
   }, [open, defaultZone, meta]);
@@ -24,7 +24,9 @@ export default function PostSheet({ open, onClose, meta, defaultName, defaultZon
     event.preventDefault();
     setErrors({});
     if (form.displayName.trim().length < 2) return setErrors({ displayName: 'Enter at least two characters.' });
-    const result = await onCreate({ ...form, contact: isOffer ? form.contact : '' });
+    const { custom, customLocation, ...values } = form;
+    if (custom && customLocation.trim().length < 3) return setErrors({ customLocation: 'Enter a public landmark.' });
+    const result = await onCreate({ ...values, ...(custom && { customLocation }), contact: isOffer ? form.contact : '' });
     if (!result.ok && result.errors) setErrors(result.errors);
   };
 
@@ -108,10 +110,11 @@ export default function PostSheet({ open, onClose, meta, defaultName, defaultZon
           </>
         ) : (
           <>
-        <Field label="Nearest zone" hint="A hostel or landmark. Never a room number." error={errors.zoneId}>
+        <Field label="Location" hint="Pick a campus zone or choose Others to add a public landmark." error={errors.zoneId}>
           <select
-            value={form.zoneId}
-            onChange={(e) => set({ zoneId: e.target.value })}
+            aria-label="Location"
+            value={form.custom ? 'other' : form.zoneId}
+            onChange={e => set(e.target.value === 'other' ? { custom: true } : { custom: false, zoneId: e.target.value })}
             className="w-full rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] text-ink"
           >
             {meta?.zones?.map((zone) => (
@@ -119,8 +122,21 @@ export default function PostSheet({ open, onClose, meta, defaultName, defaultZon
                 {zone.label}
               </option>
             ))}
+            <option value="other">Others — enter a landmark</option>
           </select>
         </Field>
+        {form.custom && <div className="space-y-4 rounded-2xl border border-line bg-surface-2 p-4">
+          <Field label="Public landmark" error={errors.customLocation} hint="Visible on the board. Leave out room numbers and contact details.">
+            <TextInput aria-label="Public landmark" placeholder="e.g. North reading hall" value={form.customLocation}
+              maxLength={60} onChange={e => set({ customLocation: e.target.value })} />
+          </Field>
+          <Field label="Nearest campus zone" hint="Distances are estimated from this zone.">
+            <select aria-label="Nearest campus zone" className="w-full rounded-xl border border-line bg-surface p-3 text-sm"
+              value={form.zoneId} onChange={e => set({ zoneId: e.target.value })}>
+              {meta.zones.map(zone => <option key={zone.id} value={zone.id}>{zone.label}</option>)}
+            </select>
+          </Field>
+        </div>}
 
         <Field
           label={isOffer ? 'Describe it' : 'What do you need'}

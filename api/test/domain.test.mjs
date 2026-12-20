@@ -173,3 +173,19 @@ test('a cold night lifts bedding more than clothing, and says why', () => {
     'bedding earns a bigger cold bonus than clothing'
   );
 });
+
+test('custom landmarks are public, searchable and anchored to a known zone', () => {
+  const input = { kind: 'offer', item: 'blanket', description: 'Clean spare quilt', zoneId: 'library' };
+  for (const customLocation of ['', 'Room 123', 'me@example.com', 'a'.repeat(61)]) {
+    assert.ok(buildPost({ ...input, customLocation }, NOW).errors.customLocation);
+  }
+  const { post } = buildPost({ ...input, customLocation: ' North   reading hall ' }, NOW);
+  const plain = buildPost(input, NOW).post;
+  for (const query of [{ customOnly: '1' }, { landmark: 'READING' }, { q: 'north blankets' }]) {
+    const { posts } = applyBoard([post, plain], normalizeBoardQuery({ ...query, zone: 'library' }), NOW);
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].zoneLabel, 'North reading hall · near Central Library');
+    assert.equal(posts[0].distanceKm, 0);
+  }
+  assert.equal(rankMatches({ ...plain, kind: 'request' }, [post], NOW)[0].post.customLocation, 'North reading hall');
+});

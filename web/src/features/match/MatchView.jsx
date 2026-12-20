@@ -60,7 +60,7 @@ function MatchRow({ match, index, onClaim }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.28) }}
-      className="card p-4 sm:p-5"
+      className="border-b hairline py-5 sm:px-2"
     >
       <div className="flex gap-3 sm:gap-4">
         <div className="hidden w-8 shrink-0 pt-1 sm:block">
@@ -81,6 +81,7 @@ function MatchRow({ match, index, onClaim }) {
             </span>
           </div>
           <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-2">{post.description}</p>
+          {post.customLocation && <p className="mt-1 text-xs text-muted">{post.zoneLabel}</p>}
 
           <div className="mt-3 flex flex-wrap gap-1.5">
             {reasons.map((reason) => (
@@ -195,7 +196,7 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, met
       </aside>
 
       <section className="min-w-0">
-        <div className="card mb-4 p-5">
+        <div className="mb-2 border-b hairline pb-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="eyebrow">Ranked for</p>

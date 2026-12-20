@@ -46,8 +46,8 @@ Use `http://localhost:4000/api` locally or the stack’s `ApiUrl` on AWS. Send J
 | GET /profile | Recovery code | Recent saved post and claim keys |
 | GET /meta | None | Catalog, zones, validation limits and lifetimes |
 | GET /live | None | Current weather, forecast low, freshness and source |
-| GET /posts | Optional kind, item, zone, radiusKm, q, sort, limit | Up to 120 public posts with counts for the returned slice |
-| POST /posts | kind, item, description, zoneId, displayName, optional contact and profileKey | 201 with post, ownerToken and ownerView |
+| GET /posts | Optional kind, item, zone, radiusKm, q, sort, limit, customOnly, landmark | Up to 120 public posts with counts for the returned slice |
+| POST /posts | kind, item, description, zoneId, displayName, optional customLocation, contact and profileKey | 201 with post, ownerToken and ownerView |
 | GET /posts/{id} | Participant key | Private view including the other participant |
 | POST /match | requestId or item and zone | Explained matches, candidate count and weather |
 | POST /posts/{id}/claim | displayName, profileKey and optional contact | Chat access and claimerToken |
@@ -56,6 +56,10 @@ Use `http://localhost:4000/api` locally or the stack’s `ApiUrl` on AWS. Send J
 | POST /posts/{id}/messages | Participant key and text up to 600 characters | 201 with saved message |
 
 Validation errors return 400. A missing or invalid participant key returns 403. A missing record returns 404. A competing claim, completed or unopened thread returns 409. An expired offer or closed match request returns 410 while its record remains.
+
+### Custom locations
+
+An optional `customLocation` is a public landmark of 3–60 characters. The required `zoneId` still supplies coordinates for distance and ranking. The API returns the landmark in the public post and includes it in `zoneLabel`. Use `GET /posts?customOnly=1&landmark=reading` for a case-insensitive substring filter. Standard text search also includes landmarks. Existing zone-only posts require no migration.
 
 ## Storage and concurrency
 

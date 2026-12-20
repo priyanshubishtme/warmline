@@ -12,7 +12,7 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
   ];
 
   return (
-    <div className="card p-4 sm:p-5">
+    <div className="border-y hairline py-6">
       <div className="flex flex-wrap items-center gap-3">
         <Segmented options={kindOptions} value={filters.kind} onChange={(kind) => onChange({ kind })} />
 
@@ -41,13 +41,15 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
         <ItemPicker all items={meta.items} value={filters.item} onChange={item => onChange({ item })} />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t hairline pt-4">
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-muted">From</span>
+          <span className="text-[12px] text-muted">{filters.customOnly ? 'Location' : 'From'}</span>
           <Select
-            value={filters.zone}
-            onChange={(e) => onChange({ zone: e.target.value })}
-            className="!h-9 !w-auto !py-0 pr-7 text-[12.5px]"
+            value={filters.customOnly ? 'other' : filters.zone}
+            onChange={e => onChange(e.target.value === 'other'
+              ? { customOnly: true, radiusKm: 3.5 }
+              : { customOnly: false, landmark: '', zone: e.target.value })}
+            className="!h-10 !w-auto !appearance-auto !py-0 pr-7 text-[13px]"
             aria-label="Your zone"
           >
             {meta.zones.map((zone) => (
@@ -55,10 +57,14 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
                 {zone.label}
               </option>
             ))}
+            <option value="other">Others</option>
           </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        {filters.customOnly ? <div className="w-full sm:w-72">
+          <TextInput aria-label="Filter by landmark" placeholder="Enter a public landmark" maxLength={60}
+            value={filters.landmark} onChange={e => onChange({ landmark: e.target.value })} />
+        </div> : <div className="flex items-center gap-2">
           <span className="text-[12px] text-muted">Radius</span>
           <input
             type="range"
@@ -71,7 +77,7 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
             aria-label="Radius in kilometres"
           />
           <span className="w-12 tabular-nums text-[12px] text-ink-2">{filters.radiusKm.toFixed(1)} km</span>
-        </div>
+        </div>}
 
         <span aria-live="polite" className="ml-auto text-[12px] tabular-nums text-muted">{count} in view</span>
 

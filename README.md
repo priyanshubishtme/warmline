@@ -1,10 +1,24 @@
 # Warmline
 
-**A campus exchange for winter essentials.** Students offer spare blankets, jackets and heaters or ask for what they need. Warmline ranks nearby offers, explains each match and opens a handover chat when someone claims an item.
+**Share winter essentials on campus.** Students offer spare blankets, jackets and heaters or ask for what they need. Warmline ranks nearby offers, explains each match and opens a handover chat when someone claims an item.
 
 [Live website](https://6ujmpshxtj.execute-api.ap-south-1.amazonaws.com) · [Run locally](#run-locally) · [Architecture and API](docs/ARCHITECTURE.md) · [Deploy on AWS](docs/DEPLOY-AWS.md) · [Demo](DEMO.md) · [Credits](CREDITS.md)
 
 ![Illustrated Warmline campus board](docs/board-light.jpg)
+
+## How Warmline works
+
+1. **Offer or ask.** Choose **New post**, select **I can give** or **I need**, then pick an item and a location.
+2. **Find a match.** Browse the board or open **Matches** for a request. Claim an available offer to reserve it.
+3. **Meet for pickup.** Both students use **Yours → Pickups → Handover chat** to agree on a public meeting place. Confirm pickup once the item changes hands.
+
+### Add a place outside the list
+
+Choose **Location → Others** and enter a public landmark such as “North reading hall”. Choose the nearest campus zone, for example Central Library. The board shows “North reading hall · near Central Library”. Distances and match scores use the selected zone. Warmline does not geocode the landmark.
+
+Choose **Others** in the board location filter to show custom places. Type part of the landmark to narrow results, or use the regular search box. Leave private addresses, room numbers and contact details out of public fields.
+
+[See the three steps](docs/guide.jpg) · [Custom location example](docs/location.jpg)
 
 ## Why Warmline exists
 

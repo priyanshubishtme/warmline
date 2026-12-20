@@ -47,6 +47,10 @@ export function boardQuery(filters) {
   if (filters.item && filters.item !== 'all') params.set('item', filters.item);
   if (filters.zone) params.set('zone', filters.zone);
   if (filters.radiusKm) params.set('radiusKm', String(filters.radiusKm));
+  if (filters.customOnly) {
+    params.set('customOnly', '1');
+    if (filters.landmark) params.set('landmark', filters.landmark);
+  }
   if (filters.q) params.set('q', filters.q);
   if (filters.sort) params.set('sort', filters.sort);
   return params.toString();

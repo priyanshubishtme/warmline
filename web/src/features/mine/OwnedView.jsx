@@ -15,8 +15,8 @@ function ActivityCard({ entry, post, onMatch, onChat, onResolve }) {
   const status = done ? 'Picked up' : partner ? 'Pickup pending' : open ? 'Open' :
     post.status === 'resolved' ? 'Found' : 'Expired';
   return <article className="card flex flex-col overflow-hidden">
-    <div className="flex items-center gap-4 p-5">
-      <ItemArt item={post.item} category={post.category} size="tile"/>
+    <div className="flex items-center gap-4 px-5 py-4">
+      <ItemArt item={post.item} category={post.category} size="thumb"/>
       <div className="min-w-0 flex-1">
         <p className="eyebrow">{collecting ? 'You claimed' : request ? 'You requested' : 'You offered'}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -27,7 +27,7 @@ function ActivityCard({ entry, post, onMatch, onChat, onResolve }) {
       </div>
     </div>
     <p className="px-5 pb-4 text-sm text-ink-2">{post.description}</p>
-    {partner && <div className="mx-5 mb-4 rounded-2xl bg-pine-soft p-4 text-sm">
+    {partner && <div className="mx-5 mb-4 rounded-xl bg-pine-soft p-3 text-sm">
       <p className="text-pine">{collecting ? 'Giver' : 'Claimed by'} · <strong>{partner.displayName}</strong></p>
       {post.demo ? <p className="mt-1 text-xs">Practice chat only. This fictional giver cannot respond.</p> :
         <p className="mt-1 select-text">{partner.contact || 'Contact through Warmline chat'}</p>}

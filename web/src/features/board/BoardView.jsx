@@ -1,45 +1,22 @@
 import { EmptyArt } from '../../components/Ornaments.jsx';
-import { AlertTriangle, Plus, RefreshCw, Snowflake } from 'lucide-react';
+import { AlertTriangle, Plus, RefreshCw } from 'lucide-react';
 
 import { Button, Skeleton } from '../../components/ui.jsx';
 import FeatureCard from './FeatureCard.jsx';
-import PostCard from './PostCard.jsx';
 import CompactRow from './CompactRow.jsx';
 
 const LEAD_LABELS = {
-  newest: 'Just posted',
+  newest: 'Newest post',
   closest: 'Closest to you',
   ending: 'Ending soonest',
   warmth: 'Warmest first'
 };
 
 function Skeletons() {
-  return (
-    <div className="space-y-5">
-      <div className="card grid overflow-hidden lg:grid-cols-2">
-        <Skeleton className="h-[240px] w-full rounded-none" />
-        <div className="space-y-3 p-7">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-2/3" />
-          <Skeleton className="mt-6 h-10 w-32 rounded-full" />
-        </div>
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="card overflow-hidden">
-            <Skeleton className="h-[139px] w-full rounded-none" />
-            <div className="space-y-2.5 p-5">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-2/3" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <div className="space-y-5">
+    <Skeleton className="h-56 w-full" />
+    {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full" />)}
+  </div>;
 }
 
 export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRetry, onPost, hasFilters, sort }) {
@@ -78,56 +55,14 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
   }
 
   const [lead, ...others] = state.posts;
-  const middle = others.slice(0, 3);
-  const tail = others.slice(3);
-
-
-
   return (
-    <div className="space-y-5">
-        <FeatureCard
-          key={lead.id}
-          post={lead}
-          leadLabel={LEAD_LABELS[sort] || LEAD_LABELS.newest}
-          isMine={mineIds.includes(lead.id)}
-          ttlHours={meta?.ttlHours}
-          onClaim={onClaim}
-          onMatch={onMatch}
-        />
-
-      {middle.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {middle.map((post, index) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                index={index}
-                isMine={mineIds.includes(post.id)}
-                onClaim={onClaim}
-                onMatch={onMatch}
-                ttlHours={meta?.ttlHours}
-              />
-            ))}
-        </div>
-      ) : null}
-
-      {tail.length ? (
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between border-b hairline px-4 py-3">
-            <span className="eyebrow">Also on the board</span>
-            <span className="text-[11px] tabular-nums text-muted">{tail.length} more</span>
-          </div>
-            {tail.map((post) => (
-              <CompactRow
-                key={post.id}
-                post={post}
-                isMine={mineIds.includes(post.id)}
-                onClaim={onClaim}
-                onMatch={onMatch}
-              />
-            ))}
-        </div>
-      ) : null}
+    <div className="space-y-7">
+      <FeatureCard key={lead.id} post={lead} leadLabel={LEAD_LABELS[sort] || LEAD_LABELS.newest}
+        isMine={mineIds.includes(lead.id)} ttlHours={meta?.ttlHours} onClaim={onClaim} onMatch={onMatch} />
+      {others.length > 0 && <div className="divide-y divide-line border-b hairline">
+        {others.map(post => <CompactRow key={post.id} post={post} isMine={mineIds.includes(post.id)}
+          onClaim={onClaim} onMatch={onMatch} />)}
+      </div>}
     </div>
   );
 }

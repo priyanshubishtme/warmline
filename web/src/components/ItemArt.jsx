@@ -49,7 +49,7 @@ export default function ItemArt({ item, category, label, size = 'card', align = 
       <span
         className={
           align === 'center'
-            ? 'absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 opacity-95 transition-transform duration-700 group-hover:scale-[1.04]'
+            ? 'absolute left-1/2 top-1/2 h-28 w-28 md:h-36 md:w-36 -translate-x-1/2 -translate-y-1/2 opacity-95 transition-transform duration-700 group-hover:scale-[1.04]'
             : 'absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 opacity-90 transition-transform duration-500 group-hover:scale-[1.06]'
         }
         style={{ color: 'var(--art-line, currentColor)' }}

@@ -23,7 +23,11 @@ async function capture(page, name) {
 async function create(page, kind) {
   await button(page, 'New post').click();
   if (kind === 'request') await page.getByText('I need', { exact: true }).click();
+  if (kind === 'offer') await capture(page, 'post');
   await button(page, 'Continue').click();
+  await page.getByLabel('Location', { exact: true }).selectOption('other');
+  await page.getByLabel('Public landmark', { exact: true }).fill('North reading hall');
+  if (kind === 'offer') await capture(page, 'location');
   await page.locator('#post-form textarea').fill(kind === 'offer' ? 'Washed blue blanket for pickup at the library.' : 'Looking for a blanket for the weekend.');
   await page.getByPlaceholder('Rohit', { exact: true }).fill(kind === 'offer' ? 'Asha' : 'Dev');
   if (kind === 'offer') await page.getByPlaceholder('@rohit.campus').fill('@campus.demo');
@@ -62,6 +66,12 @@ try {
     assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth), width);
     if (width === 390) await capture(owner, 'mobile');
   }
+  await owner.getByText('How Warmline works').scrollIntoViewIfNeeded();
+  await owner.locator('[aria-labelledby="how-title"]').evaluate(el => el.scrollIntoView({block: 'center', behavior: 'instant'}));
+  await capture(owner, 'guide');
+  await owner.locator('header').getByText('Board', { exact: true }).first().click();
+  await owner.waitForTimeout(700);
+  await capture(owner, 'filters');
   await button(owner, 'Blanket').click();
   await button(owner, 'Reset').waitFor();
   await button(owner, 'All items').click();
@@ -73,6 +83,10 @@ try {
   guest.on('pageerror', e => errors.push(e.message));
   await guest.goto('http://localhost:5411');
   await guest.getByText('14 in view').waitFor();
+  await guest.getByLabel('Your zone').selectOption('other');
+  await guest.getByLabel('Filter by landmark').fill('north reading');
+  await guest.getByText('1 in view', { exact: true }).waitFor();
+  await guest.getByRole('button', { name: 'Reset', exact: true }).click();
   await create(guest, 'request');
   await guest.locator('#board').getByText('Find a match').first().click();
   await guest.locator('#matches').getByText(/Washed blue blanket/).first().waitFor();

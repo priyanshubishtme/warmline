@@ -31,6 +31,7 @@ const SORTS = [
 
 const DEFAULT_FILTERS = {
   kind: 'all',
+  customOnly: false, landmark: '',
   item: 'all',
   zone: readZone() || 'library',
   radiusKm: 3.5,
@@ -168,7 +169,7 @@ export default function App() {
   };
 
   const hasFilters =
-    filters.kind !== 'all' || filters.item !== 'all' || filters.q.trim() !== '' || filters.radiusKm < 3.4;
+    filters.customOnly || filters.kind !== 'all' || filters.item !== 'all' || filters.q.trim() !== '' || filters.radiusKm < 3.4;
 
   const mineIds = useMemo(() => mine.map((entry) => entry.id), [mine]);
   const zoneLabel = meta?.zones?.find((zone) => zone.id === filters.zone)?.label || 'Campus';
@@ -299,17 +300,17 @@ export default function App() {
 
         <main>
           <section id="top" className="relative overflow-hidden">
-            <div className="mx-auto max-w-[1200px] px-5 pt-8 lg:px-8 lg:pt-14">
-              <div className="grid items-center gap-7 md:grid-cols-[.9fr_1.1fr] lg:gap-12">
+            <div className="mx-auto max-w-[1200px] px-5 pt-8 lg:px-8 lg:pt-20">
+              <div className="grid items-center gap-9 md:grid-cols-[1fr_1.04fr] lg:gap-16">
                 <div>
-                  <Eyebrow mark="live">Campus winter exchange</Eyebrow>
-                  <h1 className="mt-4 font-display text-[clamp(40px,5.55vw,74px)] leading-[1.02] tracking-[-0.035em]">
-                    Warm things,<br />found <em className="text-ember">nearby.</em>
+                  <Eyebrow mark="live">Warmline · Campus exchange</Eyebrow>
+                  <h1 className="mt-5 text-balance font-display text-[clamp(36px,4.55vw,62px)] leading-[1.06] tracking-[-0.035em]">
+                    Share winter essentials <em className="whitespace-nowrap text-ember">on campus.</em>
                   </h1>
                   <p className="mt-5 max-w-[43ch] text-[16px] leading-relaxed text-ink-2">
-                    Share a spare blanket, find a jacket or ask for a heater. Match with someone on campus and arrange pickup in a private chat.
+                    Have a spare blanket or need a jacket? Warmline connects students who can help each other and gives them a private place to plan pickup.
                   </p>
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <div className="mt-8 flex flex-wrap items-center gap-3">
                     <Button variant="accent" className="max-sm:!px-3" onClick={() => setSheetOpen(true)}><Plus size={16} /> New post</Button>
                     <Button variant="secondary" className="max-sm:!px-3" onClick={() => scrollToSection('board')}>
                       Browse board <ArrowDown size={15} />
@@ -322,20 +323,39 @@ export default function App() {
                   <span aria-hidden="true" className="hero-plate-vignette pointer-events-none absolute inset-0 rounded-[22px]" />
                 </div>
               </div>
-              <LiveStrip live={live.data} stats={stats} filtered={hasFilters} className="mt-8 lg:mt-10" />
+              <LiveStrip live={live.data} stats={stats} filtered={hasFilters} className="mt-12 lg:mt-16" />
             </div>
           </section>
 
-          <section id="board" className="mx-auto max-w-[1200px] scroll-mt-28 px-5 pt-8 lg:px-8">
+          <section aria-labelledby="how-title" className="mx-auto max-w-[1200px] px-5 pt-14 lg:px-8 lg:pt-20">
+            <h2 id="how-title" className="font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-tight">How Warmline works</h2>
+            <ol className="mt-8 grid gap-7 md:grid-cols-3 lg:gap-12">
+              {[
+                ['Offer or ask', 'Choose New post to share a spare item or request one. Pick a campus zone or add a public landmark.'],
+                ['Find a match', 'Browse offers or open Matches from your request. Claim an offer to reserve it and start a private chat.'],
+                ['Meet for pickup', 'Both students open Yours → Pickups to agree on a time and place. Confirm pickup after the exchange.']
+              ].map(([title, text], i) => (
+                <li key={title} className="flex items-start gap-4">
+                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ember/40 font-display text-lg text-ember">{i + 1}</span>
+                  <div>
+                    <h3 className="font-display text-[21px]">{title}</h3>
+                    <p className="mt-2 max-w-[38ch] text-sm leading-6 text-ink-2">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section id="board" className="mx-auto max-w-[1200px] scroll-mt-10 px-5 pt-20 lg:px-8 lg:pt-28">
             <motion.div {...REVEAL}>
-              <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <Eyebrow mark="board">The board</Eyebrow>
                   <h2 className="mt-1.5 font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-[-0.015em]">
                     Around campus
                   </h2>
                   <p className="mt-1.5 text-[13px] text-muted">
-                    Within {filters.radiusKm} km of {zoneLabel} · {stats.offers} offers, {stats.requests} requests
+                    {filters.customOnly ? 'Custom landmarks' : `Within ${filters.radiusKm} km of ${zoneLabel}`} · {stats.offers} offers, {stats.requests} requests
                   </p>
                 </div>
                 <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0">
@@ -356,10 +376,10 @@ export default function App() {
                 onChange={updateFilters}
                 dirty={hasFilters}
                 count={board.posts.length}
-                onReset={() => updateFilters({ kind: 'all', item: 'all', q: '', radiusKm: 3.5 })}
+                onReset={() => updateFilters({ kind: 'all', item: 'all', q: '', customOnly: false, landmark: '', radiusKm: 3.5 })}
               />
 
-              <div className="mt-6">
+              <div className="mt-10">
                 <BoardView
                   state={board}
                   meta={meta}
@@ -434,6 +454,7 @@ export default function App() {
           onClose={() => setSheetOpen(false)}
           meta={meta}
           defaultZone={filters.zone}
+          defaultLandmark={filters.customOnly ? filters.landmark : null}
           onCreate={createPost}
           submitting={submitting}
         />

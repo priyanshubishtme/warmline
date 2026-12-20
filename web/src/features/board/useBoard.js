@@ -8,7 +8,7 @@ export function useBoard(filters, { enabled, refreshKey = 0 }) {
   useEffect(() => {
     if (!enabled) return undefined;
     const controller = new AbortController();
-    const delay = filters.q ? 260 : 0;
+    const delay = filters.q || filters.landmark ? 260 : 0;
     setState((current) => ({ ...current, status: current.posts.length ? current.status : 'loading', error: null }));
 
     const timer = setTimeout(() => {

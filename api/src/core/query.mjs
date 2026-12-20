@@ -15,7 +15,8 @@ export function normalizeBoardQuery(params = {}) {
   let limit = Number.parseInt(params.limit, 10);
   if (!Number.isFinite(limit) || limit <= 0) limit = LIMITS.boardLimit;
   limit = Math.min(limit, LIMITS.boardLimit);
-  return { kind, item, zoneId, radiusKm, q, sort, limit };
+  const landmark = String(params.landmark || '').trim().toLowerCase().slice(0, 60);
+  return { kind, item, zoneId, radiusKm, q, sort, limit, landmark, customOnly: params.customOnly === '1' };
 }
 
 /**
@@ -29,6 +30,8 @@ export function applyBoard(posts, filters, now = new Date()) {
   const rows = [];
   for (const post of posts) {
     if (!isLive(post, now)) continue;
+    if (filters.customOnly && !post.customLocation) continue;
+    if (filters.landmark && !post.customLocation?.toLowerCase().includes(filters.landmark)) continue;
     if (filters.kind && post.kind !== filters.kind) continue;
     if (filters.item && post.item !== filters.item) continue;
 
@@ -37,7 +40,7 @@ export function applyBoard(posts, filters, now = new Date()) {
     if (km !== null && km > filters.radiusKm) continue;
 
     if (filters.q) {
-      const haystack = `${post.description} ${itemLabel(post.item)} ${zoneLabel(post.zoneId)} ${post.displayName}`.toLowerCase();
+      const haystack = `${post.customLocation || ''} ${post.description} ${itemLabel(post.item)} ${zoneLabel(post.zoneId)} ${post.displayName}`.toLowerCase();
       const words = filters.q.split(/\s+/);
       if (!words.every(word => haystack.includes(word) ||
         (word.length > 3 && word.endsWith('s') && haystack.includes(word.slice(0, -1))))) continue;

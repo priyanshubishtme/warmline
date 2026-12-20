@@ -60,6 +60,12 @@ export function buildPost(body, now = new Date()) {
   const zoneId = ZONE_BY_ID.has(raw.zoneId) ? raw.zoneId : null;
   if (!zoneId) errors.zoneId = 'Pick the nearest campus zone.';
 
+  const customLocation = String(raw.customLocation ?? '').trim().replace(/\s+/g, ' ');
+  if (raw.customLocation != null && (customLocation.length < 3 || customLocation.length > 60 ||
+      /@|https?:|\d{7}|\broom\s*#?\d/i.test(customLocation) || looksLikePhoneNumber(customLocation))) {
+    errors.customLocation = 'Enter a public landmark in 3–60 characters without contact details or a room number.';
+  }
+
   const description = String(raw.description ?? '').trim().replace(/\s+/g, ' ');
   if (description.length < LIMITS.descriptionMin) {
     errors.description = `Add a bit more detail (at least ${LIMITS.descriptionMin} characters).`;
@@ -92,6 +98,7 @@ export function buildPost(body, now = new Date()) {
       item,
       description,
       zoneId,
+      ...(customLocation && { customLocation }),
       contact,
       displayName,
       status: 'open',
@@ -114,7 +121,8 @@ export function publicPost(post, now = new Date(), viewerZoneId = null) {
     itemLabel: itemLabel(post.item),
     category: ITEM_BY_ID.get(post.item)?.category ?? null,
     zoneId: post.zoneId,
-    zoneLabel: zoneLabel(post.zoneId),
+    zoneLabel: post.customLocation ? post.customLocation + ' · near ' + zoneLabel(post.zoneId) : zoneLabel(post.zoneId),
+    ...(post.customLocation && { customLocation: post.customLocation }),
     description: post.description,
     displayName: post.displayName,
     status: post.status,
