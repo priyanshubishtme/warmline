@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Check, Loader2, ShieldCheck } from 'lucide-react';
 import { Button, Field, Sheet, TextArea, TextInput } from '../../components/ui.jsx';
-import ItemArt from '../../components/ItemArt.jsx';
+import ItemPicker from '../../components/ItemPicker.jsx';
 import { SheetHead, WaitingArt } from '../../components/Ornaments.jsx';
 
 const EMPTY = { kind: 'offer', item: 'blanket', zoneId: '', description: '', displayName: '', contact: '' };
 
-export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, submitting }) {
+export default function PostSheet({ open, onClose, meta, defaultName, defaultZone, onCreate, submitting }) {
   const [form, setForm] = useState({ ...EMPTY, zoneId: defaultZone || '' });
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     if (!open) return;
-    setForm((current) => ({ ...EMPTY, kind: current.kind, zoneId: defaultZone || current.zoneId || meta?.zones?.[0]?.id || '' }));
+    setForm((current) => ({ ...EMPTY, displayName: defaultName, kind: current.kind, zoneId: defaultZone || current.zoneId || meta?.zones?.[0]?.id || '' }));
     setErrors({});
     setStep(0);
   }, [open, defaultZone, meta]);
@@ -23,7 +23,8 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
   const submit = async (event) => {
     event.preventDefault();
     setErrors({});
-    const result = await onCreate(form);
+    if (form.displayName.trim().length < 2) return setErrors({ displayName: 'Enter at least two characters.' });
+    const result = await onCreate({ ...form, contact: isOffer ? form.contact : '' });
     if (!result.ok && result.errors) setErrors(result.errors);
   };
 
@@ -32,13 +33,13 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={() => !submitting && onClose()}
       eyebrow="New post"
       title={isOffer ? 'Give something away' : 'Ask for something'}
       footer={
         <div className="flex items-center justify-end gap-3 sm:justify-between">
           <p className="hidden items-center gap-1.5 text-[11.5px] sm:flex text-muted">
-            <ShieldCheck size={12} /> Contact details stay private until a claim
+            <ShieldCheck size={12} /> Chat directly in Warmline
           </p>
           {step === 0 ? (
             <Button type="button" onClick={() => setStep(1)}>
@@ -66,7 +67,7 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
               {step === 0 ? 'Step one of two · what' : 'Step two of two · where and who'}
             </p>
             <p className="mt-0.5 text-[12.5px] text-ink-2">
-              {step === 0 ? 'Choose an item to offer or request.' : 'Where it is, and how to reach you.'}
+              {step === 0 ? 'Choose an item to offer or request.' : 'Add your area and a public description.'}
             </p>
           </div>
         </div>
@@ -74,46 +75,33 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
           <>
         <div className="grid grid-cols-2 gap-2 rounded-[16px] border border-line bg-surface-2 p-1">
           {[
-            { value: 'offer', title: 'I can give', note: 'You have a spare' },
+            { value: 'offer', title: 'I can give', note: 'Offer a spare' },
             { value: 'request', title: 'I need', note: 'Ask the campus' }
           ].map((option) => {
             const active = form.kind === option.value;
             return (
               <button
-                key={option.value}
+                key={option.value} aria-pressed={active}
                 type="button"
                 onClick={() => set({ kind: option.value })}
                 className={`rounded-[12px] px-3 py-2.5 text-left transition ${
-                  active ? 'bg-surface shadow-sm' : 'hover:bg-surface/60'
+                  active ? 'bg-ink text-paper shadow-sm' : 'hover:bg-surface/60'
                 }`}
               >
-                <span className="block text-[13px] font-semibold">{option.title}</span>
-                <span className="block text-[11px] text-muted">{option.note}</span>
+                <span className="block text-[15px] font-semibold">{option.title}</span>
+                <span className="block text-xs opacity-80">{option.note}</span>
               </button>
             );
           })}
         </div>
 
         <div>
-          <span className="mb-2 block text-[12px] font-medium text-ink-2">What is it</span>
-          <div className="grid grid-cols-4 gap-2">
-            {meta?.items?.map((item) => {
-              const active = form.item === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => set({ item: item.id })}
-                  className={`flex flex-col items-center gap-1.5 rounded-[14px] border p-2 text-center transition ${
-                    active ? 'border-ink bg-surface' : 'border-line bg-surface hover:border-line-strong'
-                  }`}
-                >
-                  <ItemArt item={item.id} category={item.category} size="tile" className="!h-10 !w-10 !rounded-xl" />
-                  <span className="text-[10.5px] leading-tight text-ink-2">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <p className="mb-3 font-display text-xl">{isOffer ? 'What can you share?' : 'What are you looking for?'}</p>
+          <ItemPicker items={meta?.items || []} value={form.item} onChange={item => set({ item })} />
+          <p className="mt-4 rounded-2xl bg-surface p-4 text-[13px] text-ink-2">
+            {isOffer ? 'When someone claims your offer, open Yours to agree on a pickup time in chat.' :
+              'After posting, open Matches and claim an offer to start chatting with its owner.'}
+          </p>
           {errors.item ? <p className="mt-1.5 text-[11.5px] text-ember">{errors.item}</p> : null}
         </div>
 
@@ -155,7 +143,7 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Your name" error={errors.displayName}>
+          <Field label="Display name" error={errors.displayName}>
             <TextInput
               value={form.displayName}
               onChange={(e) => set({ displayName: e.target.value })}
@@ -163,10 +151,10 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
               placeholder="Rohit"
             />
           </Field>
-          <Field
-            label="How to reach you"
+          {isOffer && <Field
+            label="Contact (optional)"
             error={errors.contact}
-            hint="Chat handle or email. Phone numbers are refused."
+            hint="Shared only with the claimant. Leave blank for chat only."
           >
             <TextInput
               value={form.contact}
@@ -174,12 +162,12 @@ export default function PostSheet({ open, onClose, meta, defaultZone, onCreate, 
               invalid={Boolean(errors.contact)}
               placeholder="@rohit.campus"
             />
-          </Field>
+          </Field>}
         </div>
 
         <p className="rounded-[14px] bg-surface-2 px-3.5 py-3 text-[11.5px] leading-relaxed text-muted">
           {isOffer
-            ? 'This offer stays on the board for 72 hours. The first person to claim it gets your contact, you get theirs, and it leaves the board.'
+            ? 'Your offer closes after 72 hours or the first claim. Find the conversation in Yours.'
             : 'This request stays on the board for 48 hours. You can mark it as found from the Yours tab at any time.'}
         </p>
           </>

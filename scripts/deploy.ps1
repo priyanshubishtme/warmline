@@ -1,10 +1,13 @@
 [CmdletBinding()]
 param(
-    [string]$Stack = 'warmline',
+    [string]$Stack,
+    [switch]$Regional,
     [string]$Region = 'ap-south-1',
     [switch]$CheckOnly
 )
 $ErrorActionPreference = 'Stop'
+if (!$Stack) { $Stack = if ($Regional) { 'warmline-regional' } else { 'warmline' } }
+$template = if ($Regional) { 'template-regional.yaml' } else { 'template.yaml' }
 function Invoke-Checked {
     param([string]$Command, [Parameter(ValueFromRemainingArguments)] [string[]]$Arguments)
     & $Command @Arguments
@@ -24,10 +27,10 @@ try {
     Invoke-Checked $npm ci --prefix api
     Invoke-Checked $npm test --prefix api
     Invoke-Checked $npm ci --prefix web
-    Invoke-Checked sam validate --lint
-    Invoke-Checked sam build
+    Invoke-Checked sam validate --lint --template-file $template
+    Invoke-Checked sam build --template-file $template
     if ($CheckOnly) {
-        $env:VITE_API_BASE = '/api'
+        $env:VITE_API_BASE = if ($Regional) { '/' } else { '/api' }
         Invoke-Checked $npm run build --prefix web
         return
     }
@@ -38,7 +41,9 @@ try {
     foreach ($entry in ($stackInfo | ConvertFrom-Json).Stacks[0].Outputs) {
         $values[$entry.OutputKey] = $entry.OutputValue
     }
-    foreach ($key in 'ApiUrl','BucketName','SiteUrl','DistributionId') {
+    $required = @('ApiUrl','BucketName','SiteUrl')
+    if (!$Regional) { $required += 'DistributionId' }
+    foreach ($key in $required) {
         if (!$values[$key]) { throw "Missing stack output $key" }
     }
 
@@ -49,7 +54,9 @@ try {
     $bucket = 's3://' + $values.BucketName
     Invoke-Checked aws s3 sync web/dist/ $bucket --exclude index.html --region $Region
     Invoke-Checked aws s3 cp web/dist/index.html "$bucket/index.html" --cache-control no-cache --region $Region
-    Invoke-Checked aws cloudfront create-invalidation --distribution-id $values.DistributionId --paths '/*'
+    if (!$Regional) {
+        Invoke-Checked aws cloudfront create-invalidation --distribution-id $values.DistributionId --paths '/*'
+    }
     Write-Host "Site URL $($values.SiteUrl)"
     Write-Host "API URL $($values.ApiUrl)"
 }

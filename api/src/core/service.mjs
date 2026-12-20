@@ -3,19 +3,48 @@ import { buildPost, publicPost, ownerView, validateClaim, isLive } from './posts
 import { normalizeBoardQuery, applyBoard, rankMatches, relatedItemIds } from './query.mjs';
 import { getLive } from './live.mjs';
 import { viewerRole, buildMessage, THREAD_LIMIT } from './thread.mjs';
+import { createHash } from 'node:crypto';
 import { newToken } from './ids.mjs';
 
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
+
+// A private recovery code indexes only the post keys for one profile.
+function profileId(code) {
+  if (typeof code !== 'string' || !/^[a-f0-9]{48}$/.test(code)) return null;
+  return createHash('sha256').update(code).digest('hex');
+}
+
+// A recovery-index outage must never lose the key for a committed claim.
+async function remember(store, profile, post, token, role) {
+  if (!profile) return false;
+  try {
+    await store.remember(profile, post, token, role);
+    return true;
+  } catch (error) {
+    console.error('Profile index write failed', error.name);
+    return false;
+  }
+}
+
+export async function getProfile(store, code) {
+  const profile = profileId(code);
+  if (!profile) return json(403, { error: 'invalid_profile' });
+  const entries = await store.profileEntries(profile);
+  return json(200, { entries });
+}
 
 export async function createPost(store, body, now = new Date()) {
   const result = buildPost(body, now);
   if (!result.ok) return json(400, { error: 'validation_error', errors: result.errors });
 
+  const profile = profileId(body.profileKey);
+  if (profile) result.post.ownerProfile = profile;
   await store.create(result.post);
+  const synced = await remember(store, profile, result.post, result.post.ownerToken, 'owner');
   const { ownerToken, ...rest } = result.post;
   return json(201, {
     post: publicPost(rest, now, rest.zoneId),
-    ownerToken,
+    synced, ownerToken,
     ownerView: ownerView(rest)
   });
 }
@@ -76,6 +105,11 @@ export async function claimPost(store, id, body, now = new Date()) {
   if (!post) return json(404, { error: 'not_found', message: 'That post is gone.' });
   if (post.kind !== 'offer') return json(400, { error: 'not_an_offer', message: 'Only offers can be claimed.' });
 
+  const profile = profileId(body.profileKey);
+  if (post.ownerProfile && !profile) return json(400, { error: 'profile_required', message: 'Refresh the page to load your profile.' });
+  if (post.ownerProfile && post.ownerProfile === profile) {
+    return json(403, { error: 'own_offer', message: 'This offer belongs to your profile.' });
+  }
   // The claimer gets their own token: it is how they can read and write the
   // thread afterwards, and it is the only proof that they were the claimer.
   const claimer = { ...parsed.value, token: newToken() };
@@ -86,11 +120,11 @@ export async function claimPost(store, id, body, now = new Date()) {
     return json(409, { error: 'already_claimed', message: 'Someone claimed this offer first.' });
   }
 
-  // The only moment contact details are exchanged: both sides see each other's handle.
+  const synced = await remember(store, profile, result.post, claimer.token, 'claimer');
   return json(200, {
     ok: true,
     post: publicPost(result.post, now, null),
-    claimerToken: claimer.token,
+    synced, claimerToken: claimer.token,
     handoff: {
       you: parsed.value,
       poster: { displayName: result.post.displayName, contact: result.post.contact },
@@ -105,7 +139,11 @@ export async function resolvePost(store, id, token, now = new Date()) {
   if (!id) return json(400, { error: 'bad_request', message: 'Missing post id.' });
   const post = await store.get(id);
   if (!post) return json(404, { error: 'not_found', message: 'That request is gone.' });
-  if (!token || token !== post.ownerToken) return json(403, { error: 'forbidden', message: 'Only the owner can close this request.' });
+  if (post.kind === 'offer' && post.claimedBy && viewerRole(post, token)) {
+    if (!post.completedAt) await store.complete(id, now);
+    return json(200, { ok: true, completed: true });
+  }
+  if (!token || token !== post.ownerToken) return json(403, { error: 'forbidden', message: 'Only a participant can close this post.' });
   if (post.kind !== 'request') return json(400, { error: 'not_a_request' });
   if (!isLive(post, now)) return json(409, { error: 'not_open', message: 'That request is already closed.' });
   const result = await store.resolve(id, now);
@@ -116,14 +154,20 @@ export async function resolvePost(store, id, token, now = new Date()) {
   return json(200, { ok: true, post: publicPost(result.post, now, null) });
 }
 
-/** Owner lookup: the token returned once at creation is the only key to contact details. */
+/** Private details are scoped to each participant’s role. */
 export async function getOwnPost(store, id, token, now = new Date()) {
   const post = await store.get(id);
   if (!post) return json(404, { error: 'not_found', message: 'That post is gone.' });
+  if (post.claimedBy && viewerRole(post, token) === 'claimer') {
+    return json(200, { post: {
+      ...publicPost(post, now), completedAt: post.completedAt,
+      claim: { displayName: post.displayName, contact: post.contact, at: post.claimedBy.at }
+    } });
+  }
   if (!token || token !== post.ownerToken) {
     return json(403, { error: 'forbidden', message: 'That link does not belong to this post.' });
   }
-  return json(200, { post: ownerView(post) });
+  return json(200, { post: { ...ownerView(post), completedAt: post.completedAt } });
 }
 
 /** Live conditions for the campus, proxied so the browser never calls a third party directly. */
@@ -146,6 +190,7 @@ export async function listThread(store, id, token) {
   return json(200, {
     role,
     claimed: Boolean(post.claimedBy),
+    completed: Boolean(post.completedAt),
     post: {
       id: post.id,
       item: post.item,
@@ -168,6 +213,7 @@ export async function postMessage(store, id, body, token, now = new Date()) {
     return json(409, { error: 'not_claimed', message: 'The thread opens once the offer is claimed.' });
   }
 
+  if (post.completedAt) return json(409, { error: 'completed', message: 'Pickup is complete.' });
   const parsed = buildMessage(body?.text, role, now);
   if (!parsed.ok) return json(400, { error: 'validation_error', message: parsed.error });
 

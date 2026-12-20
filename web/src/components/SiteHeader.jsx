@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, UserRound } from 'lucide-react';
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useState } from 'react';
 import { Button, ThemeToggle } from './ui.jsx';
@@ -9,7 +9,7 @@ const TABS = [
   { id: 'yours', label: 'Yours' }
 ];
 
-export default function SiteHeader({ tab, onTab, onPost, theme, mineCount = 0 }) {
+export default function SiteHeader({ tab, onTab, onPost, theme, profile, onProfile, mineCount = 0 }) {
   const { scrollY } = useScroll();
   const [condensed, setCondensed] = useState(false);
   useMotionValueEvent(scrollY, 'change', (value) => setCondensed(value > 12));
@@ -21,7 +21,7 @@ export default function SiteHeader({ tab, onTab, onPost, theme, mineCount = 0 })
       }`}
     >
       <div
-        className={`mx-auto flex max-w-[1200px] items-center gap-6 px-5 transition-[height] duration-300 ease-out lg:px-8 ${
+        className={`mx-auto flex max-w-[1200px] items-center gap-2 px-4 lg:gap-6 transition-[height] duration-300 ease-out lg:px-8 ${
           condensed ? 'h-14' : 'h-16'
         }`}
       >
@@ -70,6 +70,10 @@ export default function SiteHeader({ tab, onTab, onPost, theme, mineCount = 0 })
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <button onClick={onProfile} aria-label="Your profile" className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm hover:border-ember">
+            {profile.name ? <span className="font-semibold text-ember">{profile.name[0].toUpperCase()}</span> : <UserRound size={16} />}
+            <span className="hidden max-w-24 truncate lg:block">{profile.name || 'Profile'}</span>
+          </button>
           <ThemeToggle resolved={theme.resolved} onToggle={theme.toggle} />
           <Button size="sm" onClick={onPost} className="!hidden sm:!inline-flex">
             <Plus size={14} /> Post

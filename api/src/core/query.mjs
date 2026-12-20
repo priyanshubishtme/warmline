@@ -38,7 +38,9 @@ export function applyBoard(posts, filters, now = new Date()) {
 
     if (filters.q) {
       const haystack = `${post.description} ${itemLabel(post.item)} ${zoneLabel(post.zoneId)} ${post.displayName}`.toLowerCase();
-      if (!haystack.includes(filters.q)) continue;
+      const words = filters.q.split(/\s+/);
+      if (!words.every(word => haystack.includes(word) ||
+        (word.length > 3 && word.endsWith('s') && haystack.includes(word.slice(0, -1))))) continue;
     }
     rows.push(publicPost(post, now, filters.zoneId));
   }

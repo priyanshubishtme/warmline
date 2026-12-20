@@ -11,6 +11,7 @@ export class LocalStore {
     this.file = file;
     this.posts = new Map();
     this.messages = [];
+    this.profiles = {};
     this.load();
   }
 
@@ -19,6 +20,7 @@ export class LocalStore {
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       for (const post of raw.posts || []) this.posts.set(post.id, post);
+      this.profiles = raw.profiles || {};
       this.messages = Array.isArray(raw.messages) ? raw.messages : [];
     } catch (err) {
       console.error('[store] could not read db file, starting empty:', err.message);
@@ -29,12 +31,28 @@ export class LocalStore {
     const dir = path.dirname(this.file);
     fs.mkdirSync(dir, { recursive: true });
     const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify({ posts: [...this.posts.values()], messages: this.messages }, null, 2));
+    fs.writeFileSync(tmp, JSON.stringify({ posts: [...this.posts.values()], messages: this.messages, profiles: this.profiles }, null, 2));
     fs.renameSync(tmp, this.file);
   }
 
   async get(id) {
     return this.posts.get(id) ?? null;
+  }
+
+  async complete(id, now) {
+    this.posts.get(id).completedAt ||= now.toISOString();
+    this.persist();
+  }
+
+  async remember(profile, post, token, role) {
+    const displayName = role === 'owner' ? post.displayName : post.claimedBy.displayName;
+    this.profiles[profile] = [{ id: post.id, token, role, item: post.item, kind: post.kind, displayName },
+      ...(this.profiles[profile] || [])].slice(0, 40);
+    this.persist();
+  }
+
+  async profileEntries(profile) {
+    return this.profiles[profile] || [];
   }
 
   async create(post) {
@@ -96,6 +114,7 @@ export class LocalStore {
   }
 
   async replaceAll(posts) {
+    this.profiles = {};
     this.posts = new Map(posts.map((p) => [p.id, p]));
     this.messages = [];
     this.persist();

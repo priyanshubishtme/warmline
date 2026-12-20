@@ -23,7 +23,7 @@ export default function ItemArt({ item, category, label, size = 'card', align = 
       <span
         className={`art-panel grid h-11 w-11 shrink-0 place-items-center rounded-[13px] border border-line/60 ${className}`}
         data-art={category}
-        style={{ background: 'var(--surface-2)', color: 'var(--ink)', '--art-fill': tone.fill }}
+        style={{ background: tone.bg, color: 'var(--ink)', '--art-fill': tone.fill }}
         aria-hidden="true"
       >
         <span className="h-8 w-8" style={{ color: 'var(--art-line, currentColor)' }}><ItemDrawing item={item} /></span>
@@ -36,7 +36,7 @@ export default function ItemArt({ item, category, label, size = 'card', align = 
       <span
         className={`art-panel relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line/60 ${className}`}
         data-art={category}
-        style={{ background: 'var(--surface-2)', color: 'var(--ink)', '--art-fill': tone.fill }}
+        style={{ background: tone.bg, color: 'var(--ink)', '--art-fill': tone.fill }}
         aria-hidden="true"
       >
         <span className="h-12 w-12" style={{ color: 'var(--art-line, currentColor)' }}><ItemDrawing item={item} /></span>
@@ -45,12 +45,12 @@ export default function ItemArt({ item, category, label, size = 'card', align = 
   }
 
   return (
-    <div className={`art-panel relative overflow-hidden ${className}`} data-art={category} style={{ background: 'var(--surface-2)', color: 'var(--ink)', '--art-fill': tone.fill }} aria-hidden="true">
+    <div className={`art-panel relative overflow-hidden ${className}`} data-art={category} style={{ background: tone.bg, color: 'var(--ink)', '--art-fill': tone.fill }} aria-hidden="true">
       <span
         className={
           align === 'center'
             ? 'absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 opacity-95 transition-transform duration-700 group-hover:scale-[1.04]'
-            : 'absolute right-6 top-1/2 h-28 w-28 -translate-y-1/2 opacity-90 transition-transform duration-500 group-hover:scale-[1.06]'
+            : 'absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 opacity-90 transition-transform duration-500 group-hover:scale-[1.06]'
         }
         style={{ color: 'var(--art-line, currentColor)' }}
       >

@@ -1,0 +1,299 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Warmline - a campus winter essentials board. API Gateway HTTP API in front of
+  Lambda handlers, backed by a single DynamoDB table with a board index and TTL.
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 15
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref PostsTable
+
+Resources:
+  Assets:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  WebFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Environment:
+        Variables:
+          BUCKET: !Ref Assets
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref Assets
+      InlineCode: |
+        const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+        const s3 = new S3Client({});
+        exports.handler = async (event) => {
+          const path = event.rawPath;
+          const key = path === '/' ? 'index.html' : path.slice(1);
+          if (key !== 'index.html' && !/^(assets|img|docs)\/[a-zA-Z0-9_.-]+$/.test(key)) {
+            return { statusCode: 404, body: 'Not found' };
+          }
+          try {
+            const obj = await s3.send(new GetObjectCommand({ Bucket: process.env.BUCKET, Key: key }));
+            const types = { js:'text/javascript', css:'text/css', html:'text/html; charset=utf-8', svg:'image/svg+xml', woff2:'font/woff2', jpg:'image/jpeg', md:'text/plain; charset=utf-8' };
+            return {
+              statusCode: 200, isBase64Encoded: true,
+              headers: {
+                'content-type': types[key.split('.').pop()] || 'application/octet-stream',
+                'cache-control': key.startsWith('assets/') ? 'public,max-age=31536000,immutable' : 'no-cache',
+                'x-content-type-options': 'nosniff',
+                'referrer-policy': 'no-referrer',
+                'content-security-policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"
+              },
+              body: Buffer.from(await obj.Body.transformToByteArray()).toString('base64')
+            };
+          } catch (err) {
+            if (err.name === 'NoSuchKey') return { statusCode: 404, body: 'Missing' };
+            throw err;
+          }
+        };
+      Events:
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Method: GET
+            Path: /
+        Files:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Method: GET
+            Path: /{proxy+}
+
+  PostsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-posts'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+        - AttributeName: gsi1pk
+          AttributeType: S
+        - AttributeName: gsi1sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - AttributeName: gsi1pk
+              KeyType: HASH
+            - AttributeName: gsi1sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      # DynamoDB deletes expired posts for free. Reads filter on expiresAt as
+      # well, because TTL deletion is best effort and can lag by hours.
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  BoardApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+
+  CreatePostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/create-post.handler
+      Description: Validate and store a new offer or request.
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  ListPostsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/list-posts.handler
+      Description: List live posts, filtered by kind, item, distance and text.
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  MatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/match.handler
+      Description: Rank open offers against a request with an explained score.
+      Events:
+        Match:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /match
+            Method: POST
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  ClaimFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/claim.handler
+      Description: Claim an offer exactly once, with a conditional write.
+      Events:
+        Claim:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/claim
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  ResolveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/resolve.handler
+      Description: Mark a request as found and take it off the board.
+      Events:
+        Resolve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/resolve
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  GetPostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/get-post.handler
+      Description: Owner view of a post, keyed by the token handed out at creation.
+      Events:
+        Profile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /profile
+            Method: GET
+        GetOne:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  MessagesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/messages.handler
+      Description: The claim handover thread, keyed by owner or claimer token.
+      Events:
+        Read:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/messages
+            Method: GET
+        Write:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/messages
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  MetaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/meta.handler
+      Description: Items, zones, TTLs and limits the front end renders from.
+      Events:
+        Meta:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /meta
+            Method: GET
+
+  LiveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/live.handler
+      Description: Live campus conditions from Open-Meteo, cached per warm container.
+      Timeout: 10
+      Events:
+        Live:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /live
+            Method: GET
+
+Outputs:
+  SiteUrl:
+    Value: !Sub 'https://${BoardApi}.execute-api.${AWS::Region}.amazonaws.com'
+  ApiUrl:
+    Value: !Sub 'https://${BoardApi}.execute-api.${AWS::Region}.amazonaws.com'
+  BucketName:
+    Value: !Ref Assets
+  TableName:
+    Value: !Ref PostsTable
+  FunctionCount:
+    Value: '10'

@@ -126,6 +126,9 @@ const server = http.createServer(async (req, res) => {
     const resolveMatch = pathname.match(/^\/posts\/([^/]+)\/resolve$/);
     if (resolveMatch && req.method === 'POST') return send(res, await service.resolvePost(store, resolveMatch[1], req.headers['x-warmline-token']));
 
+    if (pathname === '/profile' && req.method === 'GET') {
+      return send(res, await service.getProfile(store, req.headers['x-warmline-token']));
+    }
     const oneMatch = pathname.match(/^\/posts\/([^/]+)$/);
     if (oneMatch && req.method === 'GET') return send(res, await service.getOwnPost(store, oneMatch[1], req.headers['x-warmline-token']));
 

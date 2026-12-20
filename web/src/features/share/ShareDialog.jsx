@@ -7,7 +7,7 @@ import { boardUrl, contactActions, copyText, shareText } from '../../lib/contact
  * Shown right after a post goes live. Every button opens the person's own app
  * with the message written; the copy button is the only one that stays here.
  */
-export default function ShareDialog({ open, post, onClose }) {
+export default function ShareDialog({ open, post, onClose, onMatches }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -69,11 +69,12 @@ export default function ShareDialog({ open, post, onClose }) {
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted">
                   {post.kind === 'offer'
-          ? 'Only the first person to claim your offer gets your contact details. Arrange pickup in Yours.'
+          ? 'Your first claimant can message you in Yours. Any optional contact you added is shared with them.'
           : 'This link opens your matches. Your contact details are left out of the message.'}
       </p>
 
-      <Button className="mt-4 w-full" variant="secondary" onClick={onClose}>
+      {post.kind === 'request' && <Button className="mt-4 w-full" onClick={onMatches}>See my matches</Button>}
+      <Button className="mt-4 w-full" variant="secondary"  onClick={onClose}>
         Done
       </Button>
     </Dialog>

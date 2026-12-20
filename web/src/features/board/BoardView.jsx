@@ -1,6 +1,6 @@
 import { EmptyArt } from '../../components/Ornaments.jsx';
 import { AlertTriangle, Plus, RefreshCw, Snowflake } from 'lucide-react';
-import { AnimatePresence } from 'framer-motion';
+
 import { Button, Skeleton } from '../../components/ui.jsx';
 import FeatureCard from './FeatureCard.jsx';
 import PostCard from './PostCard.jsx';
@@ -81,11 +81,10 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
   const middle = others.slice(0, 3);
   const tail = others.slice(3);
 
-  const shared = { mineIds, onClaim, onMatch, ttlHours: meta?.ttlHours };
+
 
   return (
     <div className="space-y-5">
-      <AnimatePresence mode="popLayout">
         <FeatureCard
           key={lead.id}
           post={lead}
@@ -95,11 +94,9 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
           onClaim={onClaim}
           onMatch={onMatch}
         />
-      </AnimatePresence>
 
       {middle.length ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          <AnimatePresence mode="popLayout">
             {middle.map((post, index) => (
               <PostCard
                 key={post.id}
@@ -108,10 +105,9 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
                 isMine={mineIds.includes(post.id)}
                 onClaim={onClaim}
                 onMatch={onMatch}
-                ttlHours={shared.ttlHours}
+                ttlHours={meta?.ttlHours}
               />
             ))}
-          </AnimatePresence>
         </div>
       ) : null}
 
@@ -121,7 +117,6 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
             <span className="eyebrow">Also on the board</span>
             <span className="text-[11px] tabular-nums text-muted">{tail.length} more</span>
           </div>
-          <AnimatePresence initial={false}>
             {tail.map((post) => (
               <CompactRow
                 key={post.id}
@@ -131,7 +126,6 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
                 onMatch={onMatch}
               />
             ))}
-          </AnimatePresence>
         </div>
       ) : null}
     </div>

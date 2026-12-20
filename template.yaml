@@ -227,6 +227,12 @@ Resources:
       Handler: src/lambdas/get-post.handler
       Description: Owner view of a post, keyed by the token handed out at creation.
       Events:
+        Profile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /profile
+            Method: GET
         GetOne:
           Type: HttpApi
           Properties:

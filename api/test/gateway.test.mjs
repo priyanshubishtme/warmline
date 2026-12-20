@@ -73,6 +73,26 @@ test('HTTP API events through Lambda and the DynamoDB adapter', async t => {
     assert.equal(thread.messages[0].text, 'At the library?');
     assert.equal(thread.messages[0].ttl, undefined);
   });
+  await t.test('separate profiles restore their own roles and can finish a pickup without handles', async () => {
+    const giver = '1'.repeat(48);
+    const guest = '2'.repeat(48);
+    const data = await call('create-post', null, { ...sample, kind: 'offer', contact: '', profileKey: giver });
+    assert.equal(data.synced, true);
+    const item = data.post.id;
+    assert.equal((await call('claim', item, { displayName: 'Dev', profileKey: giver })).status, 403);
+    const claim = await call('claim', item, { displayName: 'Dev', profileKey: guest });
+    assert.equal(claim.synced, true);
+    const recover = key => call('get-post', null, undefined, key);
+    assert.equal((await recover('wrong')).status, 403);
+    assert.deepEqual((await recover('3'.repeat(48))).entries, []);
+    assert.equal((await recover(giver)).entries[0].token, data.ownerToken);
+    assert.equal((await recover(guest)).entries[0].token, claim.claimerToken);
+    assert.equal((await call('get-post', item, null, claim.claimerToken)).post.claim.displayName, 'Dev');
+    assert.equal((await call('resolve', item, {}, guest)).status, 403);
+    assert.equal((await call('resolve', item, {}, claim.claimerToken)).completed, true);
+    assert.equal((await call('messages', item, null, data.ownerToken)).completed, true);
+    assert.equal((await call('messages', item, {text:'late'}, data.ownerToken)).status, 409);
+  });
   await t.test('expired offers cannot be claimed before TTL cleanup', async () => {
     const { storeFromEnv } = await import('../src/core/store-factory.mjs');
     await storeFromEnv().create({ ...sample, id: 'expired', status: 'open', kind: 'offer', expiresAt: new Date(0).toISOString() });

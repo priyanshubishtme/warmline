@@ -18,15 +18,18 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const listRef = useRef(null);
+  const sequence = useRef(0);
 
   const load = useCallback(
     async (signal) => {
       if (!post?.id || !token) return;
+      const request = ++sequence.current;
       try {
         const data = await api.thread(post.id, token, signal);
+        if (request !== sequence.current) return;
         setState((current) => ({ ...current, status: 'ready', ...data, error: null }));
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if (request !== sequence.current || error.name === 'AbortError') return;
         setState((current) => ({ ...current, status: 'error', error: error.message }));
       }
     },
@@ -41,7 +44,7 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
     }
     const controller = new AbortController();
     load(controller.signal);
-    const timer = setInterval(() => load(), 4000);
+    const timer = setInterval(() => { if (!document.hidden) load(controller.signal); }, 4000);
     return () => {
       controller.abort();
       clearInterval(timer);
@@ -49,8 +52,9 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
   }, [open, load]);
 
   useEffect(() => {
-    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [state.messages.length, open]);
+    const scroller = listRef.current?.parentElement;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [state.messages.at(-1)?.id, open]);
 
   const send = async (event) => {
     event.preventDefault();
@@ -76,10 +80,10 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
     <Sheet
       open={open}
       onClose={onClose}
-      eyebrow={post ? `${post.kind === 'offer' ? 'Offer' : 'Request'} · ${post.itemLabel || post.item}` : 'Thread'}
-      title="Handover chat"
+      eyebrow={`${state.role === 'owner' ? 'Giving' : 'Collecting'} · ${post.itemLabel || post.item}`}
+      title={state.role ? 'Chat with ' + names[state.role === 'owner' ? 'claimer' : 'owner'] : 'Handover chat'}
       footer={
-        state.role ? (
+        state.completed ? <p className="text-sm text-pine">Pickup complete · Read-only chat</p> : state.role && state.claimed ? (
           <form onSubmit={send} className="flex items-center gap-2">
             <input
               value={draft}
@@ -87,7 +91,7 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
               placeholder={`Message as ${names[state.role] || fallbackName || 'you'}…`}
               maxLength={600}
               aria-label="Message"
-              className="h-11 flex-1 rounded-full border border-line bg-surface px-4 text-[13px] text-ink placeholder:text-muted/70 focus:border-line-strong focus:outline-none"
+              className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-[13px] text-ink placeholder:text-muted/70 focus:border-line-strong focus:outline-none"
             />
             <Button type="submit" disabled={sending || !draft.trim()} className="!h-11 !w-11 !px-0" aria-label="Send">
               {sending ? <WaitingArt kind="snow" className="h-4 w-4" /> : <Send size={15} />}
@@ -96,7 +100,13 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
         ) : null
       }
     >
+      <div className="mb-4 rounded-2xl border border-line bg-surface p-4 text-sm">
+        <p className="font-medium">{post.itemLabel} · {post.zoneLabel}</p>
+        {state.role && <p className="mt-1 text-xs text-muted">You are {names[state.role]} · {state.role === 'owner' ? 'Giver' : 'Collector'}</p>}
+        {post.demo && <p className="mt-2 text-xs text-ember">Practice chat. This demo giver cannot reply.</p>}
+      </div>
       <div
+        role="log"
         ref={listRef}
         className={`flex min-h-[320px] flex-col gap-2.5 ${state.messages.length ? 'justify-end' : ''}`}
       >
@@ -116,7 +126,11 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
 
         {state.status === 'ready' && state.claimed && state.messages.length === 0 ? (
           <div className="rounded-[16px] border border-dashed border-line p-4 text-[12.5px] leading-relaxed text-muted">
-            Nothing said yet. Start with when and where to meet.
+            Start by choosing a public pickup spot.
+            <button className="mt-3 block rounded-full border border-line bg-paper px-3 py-2 text-left text-xs"
+              onClick={() => setDraft('Can we meet near ' + post.zoneLabel + '? What time works for you?')}>
+              Suggest a meeting near {post.zoneLabel}
+            </button>
           </div>
         ) : null}
 
@@ -140,9 +154,9 @@ export default function ChatSheet({ open, onClose, post, token, fallbackName }) 
                     mine ? 'text-paper/60' : 'text-muted'
                   }`}
                 >
-                  {names[message.author] || message.author} · {timeLabel(message.at)}
+                  {mine ? 'You' : names[message.author]} · {timeLabel(message.at)}
                 </p>
-                {message.text}
+                <span>{message.text}</span>
               </div>
             </motion.div>
           );

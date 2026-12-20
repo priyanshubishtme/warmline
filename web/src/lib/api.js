@@ -53,6 +53,7 @@ export function boardQuery(filters) {
 }
 
 export const api = {
+  profile: token => request('/profile', { token }),
   meta: () => request('/meta'),
   live: (signal) => request('/live', { signal }),
   board: (filters, signal) => request(`/posts?${boardQuery(filters)}`, { signal }),

@@ -26,7 +26,7 @@ async function create(page, kind) {
   await button(page, 'Continue').click();
   await page.locator('#post-form textarea').fill(kind === 'offer' ? 'Washed blue blanket for pickup at the library.' : 'Looking for a blanket for the weekend.');
   await page.getByPlaceholder('Rohit', { exact: true }).fill(kind === 'offer' ? 'Asha' : 'Dev');
-  await page.getByPlaceholder('@rohit.campus').fill('@campus.demo');
+  if (kind === 'offer') await page.getByPlaceholder('@rohit.campus').fill('@campus.demo');
   await button(page, 'Post ' + kind).click();
   await button(page, 'Done').waitFor();
   if (kind === 'request') {
@@ -84,14 +84,15 @@ try {
   await guest.locator('#matches').getByText(/Washed blue blanket/).first().waitFor();
   await guest.locator('#matches').getByRole('button', { name: 'Claim' }).first().click();
   await guest.getByPlaceholder('Ananya', { exact: true }).fill('Dev');
-  await guest.getByPlaceholder('@ananya.campus').fill('@dev.demo');
+  assert.equal(await guest.getByPlaceholder('Ananya', { exact: true }).inputValue(), 'Dev');
   await capture(guest, 'claim');
-  await button(guest, 'Claim and exchange contacts').click();
+  await button(guest, 'Claim and start chat').click();
   await button(guest, 'Open the handover chat').click();
   await guest.getByLabel('Message', { exact: true }).fill('Meet at the library entrance at six?');
   await button(guest, 'Send').click();
   await guest.getByText('Meet at the library entrance at six?').waitFor();
   await owner.reload();
+  await owner.locator('#yours').getByText('Claimed by', { exact: false }).waitFor();
   await button(owner, 'Handover chat').click();
   await owner.getByText('Meet at the library entrance at six?').waitFor();
   await owner.getByLabel('Message', { exact: true }).fill('Yes, see you there!');
@@ -99,11 +100,28 @@ try {
   await guest.getByText('Yes, see you there!').waitFor();
   await capture(guest, 'chat');
   await guest.reload();
+  await guest.locator('#yours').getByText('@campus.demo').waitFor();
   await button(guest, 'Handover chat').click();
   await guest.getByText('Yes, see you there!').waitFor();
   await guest.keyboard.press('Escape');
   await button(guest, 'Mark as found').click();
   await guest.getByText('Marked as found. It is off the board.').waitFor();
+  await button(guest, 'Your profile').click();
+  await guest.getByText('Reveal my code').click();
+  const code = await guest.locator('code').innerText();
+  const other = await browser.newPage();
+  await other.goto('http://localhost:5411');
+  await button(other, 'Your profile').click();
+  await other.getByText('Use an existing profile').click();
+  await other.getByPlaceholder('Paste your private code').fill(code);
+  await button(other, 'Restore profile').click();
+  await button(other, 'Handover chat').click();
+  await other.getByText('Yes, see you there!').waitFor();
+  await other.keyboard.press('Escape');
+  other.once('dialog', dialog => dialog.accept());
+  await button(other, 'Confirm pickup').click();
+  await button(other, 'View chat').click();
+  await other.getByText(/Read-only chat/).waitFor();
   assert.deepEqual(errors, []);
   console.log('Matching, claiming, two-way chat, recovery and resolution passed');
 } finally {

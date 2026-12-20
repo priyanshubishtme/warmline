@@ -1,6 +1,6 @@
 # How Warmline works
 
-CloudFront serves the React bundle using signed requests to a private S3 bucket. The browser calls API Gateway directly over HTTPS. CORS allows the CloudFront origin. It governs browser access and provides no proof of identity.
+The live Mumbai deployment uses one regional API Gateway HTTPS endpoint. A web Lambda reads static files from private S3. The browser calls the API on the same origin. A separate template supports CloudFront.
 
 API Gateway sends HTTP API v2 events to nine Node.js 24 Lambda functions. Each handler calls shared logic in `api/src/core/service.mjs`. The local Node server uses the same service with a file-backed store.
 
@@ -31,24 +31,31 @@ sequenceDiagram
   end
 ```
 
+## Profiles and pickup
+
+The browser generates a random 24-byte recovery code. New posts and claims send it as profileKey over HTTPS. A hash of the code identifies a private PROFILE partition. Each saved entry points to one post and its role-specific token. Profile entries follow the post cleanup schedule. A failed profile write leaves the individual key in the browser and shows a warning. Old posts remain accessible with their existing keys. Use distinct browser profiles for separate people. The code is a bearer credential and does not verify identity.
+
+Use the recovery code in the token header only for GET /profile. Other protected routes require their own post keys. Opening a private post as a collector returns the giver’s details. The owner sees the collector’s details. Neither gets the other participant’s key. Either participant can confirm a completed pickup. The thread then remains readable until expiry cleanup.
+
 ## HTTP contract
 
 Use `http://localhost:4000/api` locally or the stack’s `ApiUrl` on AWS. Send JSON bodies. Private routes read `x-warmline-token` from the request headers. Never include keys in a shared link.
 
 | Method and path | Input | Result |
 | --- | --- | --- |
+| GET /profile | Recovery code | Recent saved post and claim keys |
 | GET /meta | None | Catalog, zones, validation limits and lifetimes |
 | GET /live | None | Current weather, forecast low, freshness and source |
 | GET /posts | Optional kind, item, zone, radiusKm, q, sort, limit | Up to 120 public posts with counts for the returned slice |
-| POST /posts | kind, item, description, zoneId, displayName, contact | 201 with post, ownerToken and ownerView |
-| GET /posts/{id} | Owner key | Private view including any claim |
+| POST /posts | kind, item, description, zoneId, displayName, optional contact and profileKey | 201 with post, ownerToken and ownerView |
+| GET /posts/{id} | Participant key | Private view including the other participant |
 | POST /match | requestId or item and zone | Explained matches, candidate count and weather |
-| POST /posts/{id}/claim | displayName and contact | Contact exchange and claimerToken |
-| POST /posts/{id}/resolve | Owner key for a request | Resolved request |
+| POST /posts/{id}/claim | displayName, profileKey and optional contact | Chat access and claimerToken |
+| POST /posts/{id}/resolve | Request owner or pickup participant | Resolve request or confirm pickup |
 | GET /posts/{id}/messages | Owner or claimant key | Latest 200 messages in chronological order |
 | POST /posts/{id}/messages | Participant key and text up to 600 characters | 201 with saved message |
 
-Validation errors return 400. A missing or invalid participant key returns 403. A missing record returns 404. A competing claim or unopened thread returns 409. An expired offer or closed match request returns 410 while its record remains.
+Validation errors return 400. A missing or invalid participant key returns 403. A missing record returns 404. A competing claim, completed or unopened thread returns 409. An expired offer or closed match request returns 410 while its record remains.
 
 ## Storage and concurrency
 

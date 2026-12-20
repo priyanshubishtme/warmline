@@ -14,14 +14,15 @@ Each match explains the item, distance and freshness behind its score. Current a
 
 **AWS design**
 
-A SAM template defines a CloudFront distribution with a private S3 origin, an HTTP API, nine Lambda functions and one on-demand DynamoDB table. A conditional write prevents duplicate claims. A secondary index finds available items. Expiry checks take effect before asynchronous database cleanup.
+The live deployment uses regional API Gateway, a web Lambda backed by private S3, nine API Lambda handlers and an on-demand DynamoDB table. A conditional write prevents duplicate claims. A secondary index finds available items. Expiry checks take effect before asynchronous database cleanup.
 
 **Project links**
 
+- [Live Warmline board](https://6ujmpshxtj.execute-api.ap-south-1.amazonaws.com)
 - [Source repository](https://github.com/priyanshubishtme/warmline)
 - [Architecture and examples](docs/ARCHITECTURE.md)
 - [Demo walkthrough](DEMO.md)
 
 **Before submitting**
 
-Verify repository access in a signed-out browser. Add the deployed SiteUrl and the finished video link to the submission form once both are available. Use two browser profiles to verify a claim and a reply. The demo uses illustrative zones and unverified participants.
+Verify repository access in a signed-out browser. Add the live board and the finished video link to the submission form once both are available. Use two browser profiles to verify a claim and a reply. The demo uses illustrative zones and unverified participants.

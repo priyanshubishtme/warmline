@@ -58,6 +58,40 @@ export class DynamoStore {
     return this.fromItem(res.Item);
   }
 
+  async remember(profile, post, token, role) {
+    const at = role === 'owner' ? post.createdAt : post.claimedBy.at;
+    await doc.send(new PutCommand({
+      TableName: this.tableName,
+      Item: {
+        pk: 'PROFILE#' + profile, sk: at + '#' + post.id,
+        ttl: this.toItem(post).ttl,
+        entry: { id: post.id, token, role, item: post.item, kind: post.kind,
+          displayName: role === 'owner' ? post.displayName : post.claimedBy.displayName }
+      }
+    }));
+  }
+
+  async profileEntries(profile) {
+    const result = await doc.send(new QueryCommand({
+      TableName: this.tableName,
+      KeyConditionExpression: 'pk = :profile',
+      ExpressionAttributeValues: { ':profile': 'PROFILE#' + profile, ':now': Math.floor(Date.now() / 1000) },
+      FilterExpression: '#ttl > :now',
+      ExpressionAttributeNames: { '#ttl': 'ttl' },
+      ConsistentRead: true, ScanIndexForward: false, Limit: 40
+    }));
+    return result.Items.map(row => row.entry);
+  }
+
+  async complete(id, now) {
+    await doc.send(new UpdateCommand({
+      TableName: this.tableName, Key: { pk: PK, sk: id },
+      ConditionExpression: 'attribute_exists(claimedBy)',
+      UpdateExpression: 'SET completedAt = if_not_exists(completedAt, :now)',
+      ExpressionAttributeValues: { ':now': now.toISOString() }
+    }));
+  }
+
   async create(post) {
     await doc.send(
       new PutCommand({

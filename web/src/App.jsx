@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDown, Plus, RefreshCw } from 'lucide-react';
 import { MotionConfig, motion } from 'framer-motion';
+import ProfileDialog from './components/ProfileDialog.jsx';
+import { readProfile, saveProfile, mergeEntries } from './lib/storage.js';
 import SiteHeader from './components/SiteHeader.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
 import { EdgeScene, SectionMark, SnowRidge } from './components/Ornaments.jsx';
@@ -66,9 +68,36 @@ export default function App() {
   const [meta, setMeta] = useState(null);
   const [metaState, setMetaState] = useState({ status: 'loading', error: null });
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [mine, setMine] = useState(readMine());
+  const [mine, setMine] = useState(readMine);
+  const [profile, setProfile] = useState(readProfile);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const rename = name => setProfile(saveProfile({ ...profile, name: name.trim() }));
+  useEffect(() => {
+    let active = true;
+    const sync = () => api.profile(profile.key).then(({ entries }) => {
+      if (!active) return;
+      const merged = mergeEntries(entries);
+      if (merged) setMine(merged);
+    }).catch(() => {}); // Local keys remain usable offline.
+    const changed = e => {
+      if (e.key === 'warmline.mine.v1') setMine(readMine());
+      if (e.key === 'warmline.profile.v1') {
+        if (readProfile().key !== profile.key) window.location.reload();
+        else setProfile(readProfile());
+      }
+    };
+    sync();
+    window.addEventListener('focus', sync);
+    window.addEventListener('storage', changed);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', sync);
+      window.removeEventListener('storage', changed);
+    };
+  }, [profile.key]);
   const [requests, setRequests] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [handoverRefresh, setHandoverRefresh] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [claimTarget, setClaimTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -150,7 +179,9 @@ export default function App() {
   const createPost = async (payload) => {
     setSubmitting(true);
     try {
-      const data = await api.create(payload);
+      const data = await api.create({ ...payload, profileKey: profile.key });
+      rename(data.post.displayName);
+      if (!data.synced) push('Keep this browser open. Profile backup failed.', 'error');
       setMine(
         addMine({
           id: data.post.id,
@@ -183,9 +214,11 @@ export default function App() {
   const claimPost = async (id, payload) => {
     setClaiming(true);
     try {
-      const data = await api.claim(id, payload);
+      const data = await api.claim(id, { ...payload, profileKey: profile.key });
+      rename(data.handoff.you.displayName);
+      if (!data.synced) push('This claim is saved only in this browser.', 'error');
       setRefreshKey((key) => key + 1);
-      setMine(addMine({ id, token: data.claimerToken, role: 'claimer', itemLabel: data.post.itemLabel,
+      setMine(addMine({ id, token: data.claimerToken, role: 'claimer', kind: 'offer', item: data.post.item, itemLabel: data.post.itemLabel,
         zoneLabel: data.post.zoneLabel, displayName: data.handoff.poster.displayName }));
       return { ok: true, handoff: data.handoff, claimerToken: data.claimerToken };
     } catch (error) {
@@ -203,7 +236,12 @@ export default function App() {
 
   const resolvePost = async (id, token) => {
     try {
-      await api.resolve(id, token);
+      const result = await api.resolve(id, token);
+      if (result.completed) {
+        push('Pickup complete. Your chat is saved in Yours.', 'success');
+        setRefreshKey(key => key + 1);
+        return;
+      }
       if (param === id) navigate('yours');
       push('Marked as found. It is off the board.', 'success');
       setRefreshKey((key) => key + 1);
@@ -241,8 +279,11 @@ export default function App() {
       <EdgeScene side="right" />
       <div className="relative z-10 min-h-screen">
         <SiteHeader
+          profile={profile}
+          onProfile={() => setProfileOpen(true)}
           tab={route}
           onTab={(id) => {
+            if (id === 'yours') setHandoverRefresh(n => n + 1);
             if (id === 'home') {
               navigate('board', null, { home: true });
               window.scrollTo({ top: 0, behavior: 'auto' });
@@ -364,18 +405,21 @@ export default function App() {
               <div className="mb-7 max-w-2xl">
                 <Eyebrow mark="yours">Your posts</Eyebrow>
                 <h2 className="mt-2 font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-[-0.015em]">
-                  Status and handoffs
+                  Your handovers
                 </h2>
                 <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
-                  This browser remembers your posts and claims. Come back here to arrange pickup or mark a request as found.
+                  You can give and receive on one profile. Claim an offer to start a private chat, then confirm pickup here.
                 </p>
               </div>
               <OwnedView
                 mine={mine}
+                onMatch={startMatch}
+                onProfile={() => setProfileOpen(true)}
+                profile={profile}
                 onPost={() => setSheetOpen(true)}
                 onResolve={resolvePost}
-                onRemove={(id) => window.confirm('Remove access from this browser? You will lose access to this post and its chat.') && setMine(removeMine(id))}
-                refreshKey={refreshKey}
+                onRemove={(id) => setMine(removeMine(id))}
+                refreshKey={refreshKey + handoverRefresh}
               />
             </motion.div>
           </section>
@@ -383,7 +427,9 @@ export default function App() {
 
         <SiteFooter live={live.data} />
 
+        <ProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} profile={profile} rename={rename} mine={mine} />
         <PostSheet
+          defaultName={profile.name}
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           meta={meta}
@@ -392,9 +438,11 @@ export default function App() {
           submitting={submitting}
         />
 
-        <ShareDialog open={Boolean(sharePost)} post={sharePost} onClose={() => setSharePost(null)} />
+        <ShareDialog onMatches={() => { startMatch(sharePost); setSharePost(null); }} open={Boolean(sharePost)} post={sharePost} onClose={() => setSharePost(null)} />
 
         <ClaimDialog
+          defaultName={profile.name}
+          onYours={() => { setHandoverRefresh(n => n + 1); setClaimTarget(null); navigate('yours'); scrollToSection('yours'); }}
           open={Boolean(claimTarget)}
           post={claimTarget}
           onClose={() => setClaimTarget(null)}

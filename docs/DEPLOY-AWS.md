@@ -1,5 +1,18 @@
 # Deploy Warmline on AWS
 
+## Current submission site
+
+The [live site](https://6ujmpshxtj.execute-api.ap-south-1.amazonaws.com) uses the **warmline-regional** stack in Mumbai. For updates, authenticate with a deployment role, then run the following from the repo root with AWS CLI, SAM CLI and Node available.
+
+```powershell
+./scripts/deploy.ps1 -Regional -CheckOnly
+./scripts/deploy.ps1 -Regional
+```
+
+The regional template serves the frontend through one extra Lambda and the HTTP API default stage. Its API and website URLs match. The site uses a private bucket and requires no CloudFront verification. The database is warmline-regional-posts. The default command without -Regional is a separate CloudFront deployment. Use -Regional to keep the submission URL. To retire the regional stack after judging, follow the cleanup steps below using the regional stack name and its bucket.
+
+## Alternative CloudFront setup
+
 The repository includes one SAM stack and a PowerShell deployment script. The stack creates a public HTTPS site, a private S3 origin, API Gateway, nine Lambda functions, IAM roles and a DynamoDB table. The default region is Mumbai (`ap-south-1`). CloudFront is global.
 
 ## 1. Prepare a deployment session

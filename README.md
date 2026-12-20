@@ -2,7 +2,7 @@
 
 **A campus exchange for winter essentials.** Students offer spare blankets, jackets and heaters or ask for what they need. Warmline ranks nearby offers, explains each match and opens a handover chat when someone claims an item.
 
-[Run locally](#run-locally) · [Architecture and API](docs/ARCHITECTURE.md) · [Deploy on AWS](docs/DEPLOY-AWS.md) · [Demo](DEMO.md) · [Credits](CREDITS.md)
+[Live website](https://6ujmpshxtj.execute-api.ap-south-1.amazonaws.com) · [Run locally](#run-locally) · [Architecture and API](docs/ARCHITECTURE.md) · [Deploy on AWS](docs/DEPLOY-AWS.md) · [Demo](DEMO.md) · [Credits](CREDITS.md)
 
 ![Illustrated Warmline campus board](docs/board-light.jpg)
 
@@ -12,12 +12,22 @@ A message asking for a blanket can disappear in a busy hostel chat. By the time 
 
 ### A pickup at the library
 
-1. **Asha offers a blanket.** She chooses **New post → I can give → Blanket**, selects Central Library and writes “Washed blue blanket for pickup after six.” She enters a handle in the private contact field.
+1. **Asha offers a blanket.** She chooses **New post → I can give → Blanket**, selects Central Library and writes “Washed blue blanket for pickup after six.” She leaves the optional contact field blank to use the built-in chat.
 2. **Dev asks for a blanket.** He posts a request from the same zone. **Find a match** shows Asha’s offer with reasons for its score. A related item such as a hot water bag can also appear.
-3. **Dev claims the offer.** It leaves the board. Asha and Dev can exchange pickup details and reopen **Yours → Handover chat** in their original browsers.
+3. **Dev claims the offer.** It leaves the board. Asha and Dev open **Yours → Pickups → Handover chat**. Each sees the other person’s name, role and any optional contact details. Either person can confirm pickup to make the conversation read-only.
 4. **Dev marks the request as found.** Requests expire after 48 hours and offers after 72 hours if left open.
 
 ![Ranked blanket offers](docs/matches.jpg)
+
+## One profile, two roles
+
+You can give a jacket and request a blanket on the same profile. The owner of each offer is its giver. The person who claims it is its collector. Posting a request alone never reserves an item. A private chat starts only when someone claims an offer. Demo givers are fictional and cannot respond.
+
+Each browser starts with a random private code. Display names can repeat. Two tabs on the same browser profile share access. Use a second browser profile or a private window to test both sides. Save your code from **Profile → Copy recovery code** before signing out. On a new device choose **Profile → Use an existing profile**. Anyone with the code can reopen up to 40 recent saved posts, claims and chats. Posts from before this update remain on their original browser. There is no email recovery or verified campus sign-in.
+
+![Around campus filters](docs/filters.jpg)
+
+[Illustrated post composer](docs/post.jpg) · [Handover conversation](docs/chat.jpg)
 
 ## Run locally
 
@@ -43,15 +53,15 @@ Open [localhost:5173](http://localhost:5173). Vite proxies `/api` to port 4000. 
 
 ```mermaid
 flowchart LR
-  Browser[Student browser] -->|HTTPS| CF[CloudFront]
-  CF -->|Signed reads| S3[Private S3 bucket]
-  Browser -->|JSON| Gateway[API Gateway HTTP API]
-  Gateway --> Lambda[9 Lambda handlers]
+  Browser[Student browser] -->|HTTPS| Gateway[Regional API Gateway]
+  Gateway -->|Site files| Web[Web Lambda]
+  Web --> S3[Private S3 bucket]
+  Gateway -->|JSON| Lambda[9 API handlers]
   Lambda --> DB[(DynamoDB and gsi1)]
   Lambda -->|Campus forecast| Weather[Open-Meteo]
 ```
 
-React uses hash links to open shared requests from a static host. The API handles ten routes. The local server and Lambda functions share validation and ranking code. [Explore the data model, scoring example, API contract and failure cases](docs/ARCHITECTURE.md).
+React uses hash links to open shared requests from a static host. The API handles eleven routes. The local server and Lambda functions share validation and ranking code. [Explore the data model, scoring example, API contract and failure cases](docs/ARCHITECTURE.md).
 
 ## Try the API
 
@@ -81,13 +91,13 @@ The browser test uses installed Microsoft Edge by default. Set `BROWSER_CHANNEL=
 
 ## Deploy on AWS
 
-The [AWS guide](docs/DEPLOY-AWS.md) covers credentials, deployment, verification and cleanup. The SAM template provisions the site and API together. The PowerShell script reads stack outputs, builds the frontend with the deployed API URL and uploads it to the private bucket.
+The live Mumbai stack uses `template-regional.yaml` and `./scripts/deploy.ps1 -Regional`. The [AWS guide](docs/DEPLOY-AWS.md) covers credentials, deployment, verification and cleanup. The SAM template provisions the site and API together. The PowerShell script reads stack outputs, builds the frontend with the deployed API URL and uploads it to the private bucket.
 
 ## Scope and privacy
 
 - The public board shows the display name, description and approximate zone. Leave phone numbers, addresses and private handles out of descriptions.
-- The first successful claimant receives the poster’s contact. Anyone who can reach this public demo can attempt a claim. Campus membership is unverified.
-- Access keys stay in browser storage. Clearing site data or removing an entry can permanently lose access.
+- The first successful claimant receives any optional contact the giver supplied. Anyone who can reach this public demo can attempt a claim. Campus membership is unverified.
+- Keep your recovery code private. Losing it and clearing the browser can permanently lose access.
 - Eight illustrative zones approximate distances from a central library. Weather defaults to Aligarh, India. Matching still works during weather outages.
 - Before a campus rollout, add verified membership, reporting, moderation, abuse controls and a reviewed retention policy.
 

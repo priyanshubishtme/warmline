@@ -1,182 +1,118 @@
-import { EmptyArt } from '../../components/Ornaments.jsx';
 import { useEffect, useState } from 'react';
-import { CheckCheck, Clock, Inbox, Mail, MessageCircle, Plus, Trash2 } from 'lucide-react';
+import { CheckCheck, MessageCircle, RefreshCw, UserRound } from 'lucide-react';
 import { Button, Chip, Skeleton } from '../../components/ui.jsx';
 import ChatSheet from '../chat/ChatSheet.jsx';
 import ItemArt from '../../components/ItemArt.jsx';
 import { api } from '../../lib/api.js';
 import { expiryLabel } from '../../lib/format.js';
 
-function statusOf(post) {
-  if (post.status === 'claimed') return { label: 'Claimed', tone: 'pine' };
-  if (post.status === 'resolved') return { label: 'Found', tone: 'neutral' };
-  if (post.expiresInHours <= 0) return { label: 'Expired', tone: 'neutral' };
-  return { label: 'Open', tone: 'ember' };
-}
-
-function OwnedCard({ entry, record, onResolve, onRemove, onChat }) {
-  const post = record?.post;
-  const status = post ? statusOf(post) : null;
-
-  return (
-    <div className="card overflow-hidden">
-      <div className="flex items-start gap-3 p-5">
-        <ItemArt item={post?.item || entry.item} category={post?.category} size="tile" />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-[20px] leading-tight">{post?.itemLabel || entry.itemLabel}</h3>
-            {status ? <Chip tone={status.tone}>{status.label}</Chip> : null}
-            <span className="text-[11px] text-muted">{post?.zoneLabel}</span>
-          </div>
-          <p className="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">
-            {post?.description || 'Loading your post…'}
-          </p>
-          {post ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
-              <Clock size={11} /> {expiryLabel(post.expiresInHours)} · your contact: {post.contact}
-            </p>
-          ) : null}
+function ActivityCard({ entry, post, onMatch, onChat, onResolve }) {
+  const collecting = entry.role === 'claimer';
+  const request = post.kind === 'request';
+  const partner = post.claim;
+  const done = Boolean(post.completedAt);
+  const open = post.status === 'open' && post.expiresInHours > 0;
+  const status = done ? 'Picked up' : partner ? 'Pickup pending' : open ? 'Open' :
+    post.status === 'resolved' ? 'Found' : 'Expired';
+  return <article className="card flex flex-col overflow-hidden">
+    <div className="flex items-center gap-4 p-5">
+      <ItemArt item={post.item} category={post.category} size="tile"/>
+      <div className="min-w-0 flex-1">
+        <p className="eyebrow">{collecting ? 'You claimed' : request ? 'You requested' : 'You offered'}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <h3 className="font-display text-xl">{post.itemLabel}</h3>
+          <Chip tone={partner && !done ? 'ember' : 'pine'}>{status}</Chip>
         </div>
-      </div>
-
-      {post?.claim ? (
-        <div className="border-t hairline bg-pine-soft/60 px-5 py-3.5">
-          <p className="eyebrow text-pine">Claimed by</p>
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-medium">{post.claim.displayName}</p>
-            <p className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-2">
-              <Mail size={12} /> {post.claim.contact}
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex items-center justify-between gap-2 border-t hairline px-5 py-3">
-        <div className="flex items-center gap-2">
-          {post?.status === 'open' && post.kind === 'request' && post.expiresInHours > 0 ? (
-            <Button size="sm" variant="secondary" onClick={() => onResolve(post.id, entry.token)}>
-              <CheckCheck size={13} /> Mark as found
-            </Button>
-          ) : null}
-          {post?.claim ? (
-            <Button size="sm" variant="secondary" onClick={() => onChat(post, entry.token)}>
-              <MessageCircle size={13} /> Handover chat
-            </Button>
-          ) : null}
-          {!post?.claim && post?.status !== 'open' ? (
-            <span className="text-[11.5px] text-muted">{post?.kind === 'offer' ? 'Offers close when claimed' : 'Closed'}</span>
-          ) : null}
-        </div>
-        <button
-          onClick={() => onRemove(entry.id)}
-          className="inline-flex items-center gap-1 text-[11.5px] text-muted hover:text-ember"
-        >
-          <Trash2 size={12} /> Remove
-        </button>
+        <p className="mt-1 text-xs text-muted">{post.zoneLabel} · {expiryLabel(post.expiresInHours)}</p>
       </div>
     </div>
-  );
+    <p className="px-5 pb-4 text-sm text-ink-2">{post.description}</p>
+    {partner && <div className="mx-5 mb-4 rounded-2xl bg-pine-soft p-4 text-sm">
+      <p className="text-pine">{collecting ? 'Giver' : 'Claimed by'} · <strong>{partner.displayName}</strong></p>
+      {post.demo ? <p className="mt-1 text-xs">Practice chat only. This fictional giver cannot respond.</p> :
+        <p className="mt-1 select-text">{partner.contact || 'Contact through Warmline chat'}</p>}
+    </div>}
+    <div className="mt-auto flex flex-wrap items-center gap-2 border-t hairline p-4">
+      {partner ? <>
+        <Button size="sm" onClick={onChat}><MessageCircle size={14}/>{done ? 'View chat' : 'Handover chat'}</Button>
+        {!done && <Button size="sm" variant="secondary" onClick={() => {
+          if (window.confirm('Has the item changed hands? This closes the chat for both of you.')) onResolve(entry.id, entry.token);
+        }}><CheckCheck size={14}/>Confirm pickup</Button>}
+      </> : open && request ? <>
+        <Button size="sm" onClick={() => onMatch(post)}>Find offers</Button>
+        <Button size="sm" variant="secondary" onClick={() => onResolve(entry.id, entry.token)}>Mark as found</Button>
+      </> : <p className="text-xs text-muted">{open ? 'When someone claims this offer, their chat will appear here.' : 'This post has left the board.'}</p>}
+    </div>
+  </article>;
 }
 
-export default function OwnedView({ mine, onPost, onResolve, onRemove, refreshKey }) {
+export default function OwnedView({ mine, onPost, onResolve, onRemove, refreshKey, profile, onProfile, onMatch }) {
   const [records, setRecords] = useState({});
-  const [loading, setLoading] = useState(false);
   const [chat, setChat] = useState(null);
-
+  const [tab, setTab] = useState('All');
+  useEffect(() => { setTab('All'); }, [mine]);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    if (!mine.length) {
-      setRecords({});
-      setLoading(false);
-      return undefined;
+    if (!mine.length) return;
+    let active = true;
+    let running = false;
+    async function load() {
+      if (running || !active) return;
+      running = true;
+      const next = {};
+      // Keep within the API's request budget even for a busy profile.
+      for (let i = 0; i < mine.length && active; i += 5) {
+        await Promise.all(mine.slice(i, i + 5).map(async entry => {
+          try { next[entry.id] = await api.own(entry.id, entry.token); }
+          catch (error) { next[entry.id] = { error: error.message, gone: error.status === 404 }; }
+        }));
+        if (i + 5 < mine.length) await new Promise(resolve => setTimeout(resolve, 400));
+      }
+      if (active) setRecords(next);
+      running = false;
     }
-    let cancelled = false;
-    setLoading(true);
-    Promise.all(
-      mine.filter(entry => entry.role !== 'claimer').map((entry) =>
-        api
-          .own(entry.id, entry.token)
-          .then((data) => [entry.id, { post: data.post }])
-          .catch((error) => [entry.id, { error: error.message }])
-      )
-    ).then((pairs) => {
-      if (cancelled) return;
-      setRecords(Object.fromEntries(pairs));
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [mine, refreshKey]);
+    load();
+    const timer = setInterval(() => {
+      const rect = document.getElementById('yours')?.getBoundingClientRect();
+      if (!document.hidden && rect?.top < innerHeight && rect?.bottom > 0) load();
+    }, 12000);
+    return () => { active = false; clearInterval(timer); };
+  }, [mine, refreshKey, tick]);
 
-  if (!mine.length) {
-    return (
-      <div className="card mx-auto max-w-lg p-10 text-center">
-        <EmptyArt kind="yours" className="mx-auto mb-4" />
-        <h3 className="font-display text-[23px]">Nothing of yours on the board</h3>
-        <p className="mx-auto mt-2 max-w-[36ch] text-[13px] leading-relaxed text-muted">
-          Posts you create show up here with their status, and the claim handover when someone takes an offer.
-          Your access key stays in this browser.
-        </p>
-        <Button className="mt-5" onClick={onPost}>
-          <Plus size={15} /> Post something
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {mine.map((entry) => {
-        if (entry.role === 'claimer') {
-          return (
-            <div key={entry.id} className="card p-5">
-              <p className="eyebrow">You claimed</p>
-              <h3 className="mt-2 font-display text-xl">{entry.itemLabel} · {entry.zoneLabel}</h3>
-              <p className="my-3 text-sm text-muted">Arrange pickup with {entry.displayName}</p>
-              <div className="flex items-center justify-between">
-                <Button size="sm" onClick={() => setChat({ post: entry, token: entry.token })}>
-                  <MessageCircle size={14} /> Handover chat
-                </Button>
-                <button className="text-xs text-muted" onClick={() => onRemove(entry.id)}>Remove</button>
-              </div>
-            </div>
-          );
-        }
-        const record = records[entry.id];
-        if (loading && !record) {
-          return (
-            <div key={entry.id} className="card space-y-3 p-5">
-              <Skeleton className="h-16 w-16 rounded-2xl" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-full" />
-            </div>
-          );
-        }
-        if (record?.error) {
-          return (
-            <div key={entry.id} className="card p-5 text-[12.5px] text-muted">
-              {entry.itemLabel || 'A post'} — {record.error}
-            </div>
-          );
-        }
-        return (
-          <OwnedCard
-            key={entry.id}
-            entry={entry}
-            record={record}
-            onResolve={onResolve}
-            onRemove={onRemove}
-            onChat={(post, token) => setChat({ post, token })}
-          />
-        );
-      })}
-
-      <ChatSheet
-        open={Boolean(chat)}
-        onClose={() => setChat(null)}
-        post={chat?.post || null}
-        token={chat?.token}
-      />
+  const groups = {
+    All: mine,
+    Pickups: mine.filter(e => e.role === 'claimer' || records[e.id]?.post?.claim),
+    Offers: mine.filter(e => e.role !== 'claimer' && e.kind === 'offer'),
+    Requests: mine.filter(e => e.kind === 'request')
+  };
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <button onClick={onProfile} className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm">
+        <UserRound size={15}/><span className="truncate">{profile.name || 'My profile'}</span><span className="text-xs text-ember">Manage</span>
+      </button>
+      <button className="inline-flex items-center gap-2 text-xs text-muted" onClick={() => setTick(n => n + 1)}><RefreshCw size={14}/>Refresh</button>
     </div>
-  );
+    <div className="flex flex-wrap gap-2">
+      {Object.entries(groups).map(([name, rows]) => <button key={name} aria-pressed={tab === name}
+        className="rounded-full border border-line bg-surface px-4 py-2 text-[13px] aria-pressed:bg-ink aria-pressed:text-paper"
+        onClick={() => setTab(name)}>{name} · {rows.length}</button>)}
+    </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      {groups[tab].map(entry => {
+        const record = records[entry.id];
+        if (!record) return <Skeleton key={entry.id} className="h-40"/>;
+        if (record.error) return <div key={entry.id} className="card p-5 text-sm">{entry.itemLabel || entry.item} · {record.error}
+          {record.gone && <button className="ml-2 underline" onClick={() => onRemove(entry.id)}>Dismiss</button>}
+        </div>;
+        return <ActivityCard key={entry.id} entry={entry} post={record.post} onResolve={onResolve} onMatch={onMatch}
+          onChat={() => setChat({ post: record.post, token: entry.token })} />;
+      })}
+    </div>
+    {!groups[tab].length && <div className="card p-8 text-center">
+      <h3 className="font-display text-2xl">{tab === 'All' ? 'Your first exchange starts here' : 'No ' + tab.toLowerCase() + ' yet'}</h3>
+      <p className="my-4 text-sm text-muted">Post a spare item, ask for one or claim an offer on the board.</p>
+      <Button onClick={onPost}>Post something</Button>
+    </div>}
+    {chat && <ChatSheet open post={chat.post} token={chat.token} onClose={() => { setChat(null); setTick(n => n + 1); }} />}
+  </div>;
 }

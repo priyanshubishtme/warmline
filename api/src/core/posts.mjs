@@ -67,8 +67,8 @@ export function buildPost(body, now = new Date()) {
     errors.description = `Keep it under ${LIMITS.descriptionMax} characters.`;
   }
 
-  const contact = String(raw.contact ?? '').trim();
-  if (contact.length < LIMITS.contactMin) {
+  const contact = kind === 'request' ? '' : String(raw.contact ?? '').trim();
+  if (contact && contact.length < LIMITS.contactMin) {
     errors.contact = 'Add a way to reach you (chat handle or email).';
   } else if (contact.length > LIMITS.contactMax) {
     errors.contact = `Keep the contact under ${LIMITS.contactMax} characters.`;
@@ -108,6 +108,7 @@ export function publicPost(post, now = new Date(), viewerZoneId = null) {
   const postZone = ZONE_BY_ID.get(post.zoneId);
   const out = {
     id: post.id,
+    demo: post.id.startsWith('p_seed_'),
     kind: post.kind,
     item: post.item,
     itemLabel: itemLabel(post.item),
@@ -147,7 +148,7 @@ export function validateClaim(body) {
   if (displayName.length < LIMITS.nameMin) errors.displayName = 'Tell the poster who you are.';
   if (displayName.length > LIMITS.nameMax) errors.displayName = `Keep the name under ${LIMITS.nameMax} characters.`;
   const contact = String(raw.contact ?? '').trim();
-  if (contact.length < LIMITS.contactMin) errors.contact = 'Add a way for the poster to reach you.';
+  if (contact && contact.length < LIMITS.contactMin) errors.contact = 'Add a way for the poster to reach you.';
   else if (contact.length > LIMITS.contactMax) errors.contact = `Keep the contact under ${LIMITS.contactMax} characters.`;
   else if (looksLikePhoneNumber(contact)) errors.contact = 'Use a chat handle or email instead of a phone number.';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
