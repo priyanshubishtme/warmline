@@ -1,0 +1,307 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  Warmline - a campus winter essentials board. API Gateway HTTP API in front of
+  Lambda handlers, backed by a single DynamoDB table with a board index and TTL.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    Description: API Gateway stage name.
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 15
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref PostsTable
+
+Resources:
+  Assets:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  SiteAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-assets-${AWS::Region}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Site:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: frontend
+            DomainName: !GetAtt Assets.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteAccess.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          MinTTL: 0
+          DefaultTTL: 300
+          MaxTTL: 31536000
+          ForwardedValues:
+            QueryString: false
+            Cookies:
+              Forward: none
+
+  SitePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Assets
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${Assets.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}'
+
+  PostsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-posts'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+        - AttributeName: gsi1pk
+          AttributeType: S
+        - AttributeName: gsi1sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - AttributeName: gsi1pk
+              KeyType: HASH
+            - AttributeName: gsi1sk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      # DynamoDB deletes expired posts for free. Reads filter on expiresAt as
+      # well, because TTL deletion is best effort and can lag by hours.
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  BoardApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://${Site.DomainName}'
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type, x-warmline-token]
+        MaxAge: 3600
+
+  CreatePostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/create-post.handler
+      Description: Validate and store a new offer or request.
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  ListPostsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/list-posts.handler
+      Description: List live posts, filtered by kind, item, distance and text.
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  MatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/match.handler
+      Description: Rank open offers against a request with an explained score.
+      Events:
+        Match:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /match
+            Method: POST
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  ClaimFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/claim.handler
+      Description: Claim an offer exactly once, with a conditional write.
+      Events:
+        Claim:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/claim
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  ResolveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/resolve.handler
+      Description: Mark a request as found and take it off the board.
+      Events:
+        Resolve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/resolve
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  GetPostFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/get-post.handler
+      Description: Owner view of a post, keyed by the token handed out at creation.
+      Events:
+        GetOne:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}
+            Method: GET
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PostsTable
+
+  MessagesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/messages.handler
+      Description: The claim handover thread, keyed by owner or claimer token.
+      Events:
+        Read:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/messages
+            Method: GET
+        Write:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /posts/{id}/messages
+            Method: POST
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PostsTable
+
+  MetaFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/meta.handler
+      Description: Items, zones, TTLs and limits the front end renders from.
+      Events:
+        Meta:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /meta
+            Method: GET
+
+  LiveFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: src/lambdas/live.handler
+      Description: Live campus conditions from Open-Meteo, cached per warm container.
+      Timeout: 10
+      Events:
+        Live:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BoardApi
+            Path: /live
+            Method: GET
+
+Outputs:
+  SiteUrl:
+    Value: !Sub 'https://${Site.DomainName}'
+  BucketName:
+    Value: !Ref Assets
+  DistributionId:
+    Value: !Ref Site
+  ApiUrl:
+    Description: Base URL for the front end (set VITE_API_BASE to this).
+    Value: !Sub 'https://${BoardApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}'
+  TableName:
+    Description: DynamoDB table holding the board.
+    Value: !Ref PostsTable
+  FunctionCount:
+    Description: Number of Lambda functions deployed.
+    Value: '9'

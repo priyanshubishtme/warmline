@@ -1,0 +1,24 @@
+{
+  "name": "warmline-api",
+  "version": "1.0.0",
+  "private": true,
+  "files": [
+    "src/core",
+    "src/lambdas",
+    "src/stores/dynamo.mjs"
+  ],
+  "type": "module",
+  "description": "Warmline campus winter essentials board - API (API Gateway HTTP API + Lambda + DynamoDB)",
+  "scripts": {
+    "dev": "node src/dev-server.mjs",
+    "seed": "node src/dev-server.mjs --seed-only",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  },
+  "devDependencies": {
+    "dynalite": "^4.0.0"
+  }
+}

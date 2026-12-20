@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 140 1084 610" width="1084" height="610">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.08"/></feComponentTransfer>
+    </filter>
+    <filter id="rough" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.009 0.015" numOctaves="2" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="b20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="b8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>
+
+    <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#787c93"/><stop offset="0.4" stop-color="#9295a8"/><stop offset="1" stop-color="#c4c2cb"/>
+    </linearGradient>
+    <linearGradient id="snowFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5f0e4"/><stop offset="1" stop-color="#e6dfd1"/>
+    </linearGradient>
+    <linearGradient id="snowMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8f4ea"/><stop offset="1" stop-color="#ece5d6"/>
+    </linearGradient>
+    <linearGradient id="snowNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcf9f2"/><stop offset="1" stop-color="#efe8d9"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#7a5943"/><stop offset="1" stop-color="#5c4332"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#523b2d"/><stop offset="1" stop-color="#3f2e24"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#a54a3b"/><stop offset="1" stop-color="#833025"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d2a761"/><stop offset="1" stop-color="#b4873f"/>
+    </linearGradient>
+    <linearGradient id="warmWin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2c078"/><stop offset="1" stop-color="#d99a4e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="750" fill="#f2eadd"/>
+
+  <g filter="url(#rough)">
+    <rect width="1200" height="360" fill="url(#sky)"/>
+    <ellipse cx="300" cy="80" rx="300" ry="70" fill="#878aa0" opacity="0.4" filter="url(#b20)"/>
+    <ellipse cx="980" cy="120" rx="280" ry="60" fill="#9b9daf" opacity="0.35" filter="url(#b20)"/>
+
+    <!-- far ridge -->
+    <path d="M0 276c150-24 240 8 360-6s260-36 410-20 240 26 430 12v120H0z" fill="#b8b6c5"/>
+    <path d="M0 306c170-12 290 12 450 4s300-24 460-12 190 14 290 8v44H0z" fill="#c9c6d1" opacity="0.8"/>
+
+    <!-- distant pines -->
+    <g stroke="#33261f" stroke-linejoin="round">
+      <path d="M120 282l26-66 26 66z" fill="#41604f" stroke-width="3"/>
+      <path d="M110 282l36-88 36 88z" fill="#4b6d5a" stroke-width="3"/>
+      <path d="M1010 278l22-56 22 56z" fill="#41604f" stroke-width="2.8"/>
+      <path d="M1000 278l32-78 32 78z" fill="#4b6d5a" stroke-width="2.8"/>
+    </g>
+
+    <!-- mid field -->
+    <path d="M0 306c160-20 260 14 420 4s280-32 440-16 250 20 340 10v120H0z" fill="url(#snowFar)"/>
+
+    <!-- cabin A, far left, small -->
+    <g stroke="#33261f" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M196 404h108v-56H196z" fill="url(#wood)" stroke-width="3.6"/>
+      <path d="M182 348l68-44 68 44z" fill="url(#roof)" stroke-width="4"/>
+      <path d="M180 348c24-7 48-4 70-8 22 4 46 1 70 8 5 3-5 9-13 9H193c-8 0-18-6-13-9z" fill="#faf5ea" stroke-width="3.2"/>
+      <rect x="232" y="372" width="24" height="20" fill="#f3e8d4" stroke-width="2"/>
+      <path d="M244 372v20M232 382h24" stroke-width="1.4"/>
+    </g>
+
+    <!-- cabin B, centre, medium -->
+    <g stroke="#33261f" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M520 452h176v-88H520z" fill="url(#wood)" stroke-width="4.4"/>
+      <path d="M498 364l110-66 110 66z" fill="url(#roof)" stroke-width="5"/>
+      <path d="M496 364c35-8 74-5 112-11 38 6 77 3 112 11 7 4-8 12-19 12H515c-11 0-26-8-19-12z" fill="#faf5ea" stroke-width="3.8"/>
+      <rect x="560" y="392" width="34" height="28" fill="url(#warmWin)" stroke-width="2.2"/>
+      <path d="M577 392v28M560 406h34" stroke-width="1.6"/>
+      <rect x="648" y="392" width="34" height="28" fill="#f3e8d4" stroke-width="2.2"/>
+      <path d="M665 392v28M648 406h34" stroke-width="1.6"/>
+      <path d="M520 452h22v-88h-22z" fill="#000" opacity="0.1" stroke="none"/>
+    </g>
+    <ellipse cx="590" cy="392" rx="42" ry="30" fill="#f0bb70" opacity="0.35" filter="url(#glow)"/>
+
+    <!-- cabin C, right, closer and larger -->
+    <g stroke="#33261f" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M860 512h216v-108H860z" fill="url(#wood)" stroke-width="5"/>
+      <path d="M834 404l134-80 134 80z" fill="url(#roof)" stroke-width="5.6"/>
+      <path d="M832 404c42-9 88-6 136-13 48 7 94 4 136 13 8 5-10 14-23 14H855c-13 0-31-9-23-14z" fill="#faf5ea" stroke-width="4.2"/>
+      <rect x="906" y="440" width="38" height="32" fill="url(#warmWin)" stroke-width="2.4"/>
+      <path d="M925 440v32M906 456h38" stroke-width="1.8"/>
+      <rect x="1000" y="440" width="38" height="32" fill="#f3e8d4" stroke-width="2.4"/>
+      <path d="M1019 440v32M1000 456h38" stroke-width="1.8"/>
+      <path d="M860 512h26v-108h-26z" fill="#000" opacity="0.12" stroke="none"/>
+    </g>
+
+    <!-- receding fence, behind the walker -->
+    <g stroke="#33261f" stroke-linecap="round">
+      <path d="M-20 556c180-20 380-40 540-52" stroke-width="3.4"/>
+      <path d="M-20 590c180-20 380-40 540-52" stroke-width="3.4"/>
+      <g stroke-width="2.4">
+        <path d="M30 548v52M140 540v50M250 532v48M360 522v46M450 514v42"/>
+      </g>
+    </g>
+
+    <!-- figure seen from behind, walking away -->
+    <g stroke="#33261f" stroke-linejoin="round" stroke-linecap="round">
+      <!-- legs -->
+      <path d="M318 668c-2 14-4 22-6 28" fill="none" stroke="#4b3527" stroke-width="15"/>
+      <path d="M310 696c-9 3-13 6-14 9 9 4 20 4 27 0z" fill="#3b2a20" stroke-width="3"/>
+      <path d="M340 668c3 14 6 22 9 28" fill="none" stroke="#4b3527" stroke-width="15"/>
+      <path d="M351 696c9 3 13 6 14 9-9 4-20 4-27 0z" fill="#3b2a20" stroke-width="3"/>
+      <!-- coat, back view -->
+      <path d="M300 606c-4-40 14-64 42-64 27 0 45 24 41 64l-4 40c-1 8-7 12-15 11l-48-3c-8-1-13-5-14-12z" fill="url(#red)" stroke-width="4.6"/>
+      <path d="M330 546c2 26 2 56 0 84" fill="none" stroke="#33261f" stroke-width="2" opacity="0.5"/>
+      <path d="M302 636c18 7 42 8 60 4" fill="none" stroke="#33261f" stroke-width="1.8" opacity="0.4"/>
+      <!-- arms tucked -->
+      <path d="M304 570c-9 10-12 24-11 36" fill="none" stroke="#33261f" stroke-width="22"/>
+      <path d="M304 570c-9 10-12 24-11 36" fill="none" stroke="url(#red)" stroke-width="15"/>
+      <path d="M378 570c9 10 12 24 11 36" fill="none" stroke="#33261f" stroke-width="22"/>
+      <path d="M378 570c9 10 12 24 11 36" fill="none" stroke="url(#red)" stroke-width="15"/>
+      <!-- scarf, trailing left -->
+      <path d="M310 540c14 10 42 10 56 0" fill="none" stroke="url(#gold)" stroke-width="17"/>
+      <path d="M312 542c-24-2-44 6-58 20-8 8-16 10-22 8" fill="none" stroke="url(#gold)" stroke-width="13"/>
+      <!-- head + hat, back view, no face -->
+      <circle cx="340" cy="512" r="27" fill="#e8cfae" stroke-width="4.2"/>
+      <path d="M313 508c0-22 12-38 27-38s27 16 27 38c0 7-54 7-54 0z" fill="url(#red)" stroke-width="4.2"/>
+      <path d="M313 508c18 8 36 8 54 0" fill="none" stroke-width="3.8"/>
+      <path d="M340 470v-7" stroke-width="2.6"/>
+      <circle cx="340" cy="456" r="8" fill="#faf5ea" stroke-width="3"/>
+    </g>
+
+    <!-- snowman -->
+    <g stroke="#33261f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="742" cy="642" r="30" fill="#faf5ea"/>
+      <circle cx="742" cy="596" r="21" fill="#faf5ea"/>
+      <path d="M718 590l-27-14M766 590l27-14" fill="none" stroke-width="3.4"/>
+      <path d="M722 583l-7-12M762 583l7-12" fill="none" stroke-width="2.8"/>
+      <circle cx="735" cy="592" r="2.8" fill="#33261f" stroke="none"/>
+      <circle cx="749" cy="592" r="2.8" fill="#33261f" stroke="none"/>
+      <path d="M742 601l15 5" fill="none" stroke-width="2.8"/>
+      <path d="M731 566v-9M753 566v-9" fill="none" stroke-width="2.8"/>
+      <path d="M716 636c7-6 16-9 26-9" fill="none" stroke-width="2.2" opacity="0.45"/>
+    </g>
+    <ellipse cx="742" cy="676" rx="46" ry="9" fill="#a9a6b8" opacity="0.4" filter="url(#b8)"/>
+
+    <!-- falling snow -->
+    <g fill="#fbf7ee" opacity="0.85">
+      <circle cx="90" cy="110" r="3.6"/><circle cx="210" cy="60" r="2.4"/><circle cx="330" cy="150" r="4"/>
+      <circle cx="450" cy="92" r="2.8"/><circle cx="570" cy="170" r="3.6"/><circle cx="690" cy="70" r="2.4"/>
+      <circle cx="810" cy="140" r="4"/><circle cx="930" cy="82" r="2.8"/><circle cx="1050" cy="158" r="3.6"/>
+      <circle cx="160" cy="240" r="2.4"/><circle cx="400" cy="252" r="3"/><circle cx="640" cy="236" r="2.6"/>
+      <circle cx="880" cy="256" r="2.4"/><circle cx="1120" cy="236" r="3"/><circle cx="250" cy="352" r="2.6"/>
+      <circle cx="780" cy="352" r="2.8"/><circle cx="1000" cy="382" r="2.4"/><circle cx="70" cy="452" r="3"/>
+      <circle cx="1130" cy="462" r="3.2"/><circle cx="540" cy="492" r="2.4"/>
+    </g>
+  </g>
+
+  <rect width="1200" height="750" filter="url(#grain)" opacity="0.9"/>
+  <radialGradient id="vig" cx="46%" cy="40%" r="76%">
+    <stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#453022" stop-opacity="0.22"/>
+  </radialGradient>
+  <rect width="1200" height="750" fill="url(#vig)"/>
+</svg>

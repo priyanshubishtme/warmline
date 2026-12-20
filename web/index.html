@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f3ea" />
+    <meta
+      name="description"
+      content="Warmline is a campus winter essentials board. Post what you can give away, ask for what you need, and get matched with the nearest open offer. Live conditions included."
+    />
+    <title>Warmline — a campus winter essentials board</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23b8451c'/%3E%3Cpath d='M16 7c2.9 3.5 5.2 6.2 5.2 9.3a5.2 5.2 0 1 1-10.4 0C10.8 13.2 13.1 10.5 16 7z' fill='%23f7f3ea'/%3E%3C/svg%3E"
+    />
+    <script>
+      // Set the theme before paint so there is no flash of the wrong palette.
+      (function () {
+        try {
+          var saved = localStorage.getItem('warmline.theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.classList.toggle('light', !dark);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
