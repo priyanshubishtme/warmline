@@ -99,7 +99,8 @@ try {
   await picker.getByText('Which request would you like to explore?').waitFor();
   assert.equal(await picker.locator('[aria-pressed=true]').count(), 0);
   await picker.getByRole('button', { name: /Demo/ }).first().click();
-  await picker.getByText('Demo request', { exact: true }).waitFor();
+  await picker.locator('summary').waitFor();
+  assert.equal(await picker.getByText('Demo request', { exact: true }).count(), 0);
   await guest.goto('http://localhost:5411/#/matches');
   await picker.getByText('Which request would you like to explore?').waitFor();
   await guest.getByLabel('Your zone').selectOption('other');

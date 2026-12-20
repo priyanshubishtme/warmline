@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Calculator, CheckCircle2, ChevronDown, MapPin } from 'lucide-react';
-import { Button, Chip, Skeleton } from '../../components/ui.jsx';
+import { Button, Skeleton } from '../../components/ui.jsx';
 import ItemArt from '../../components/ItemArt.jsx';
 import { api } from '../../lib/api.js';
-import { expiryLabel, itemPhrase } from '../../lib/format.js';
+import { expiryLabel } from '../../lib/format.js';
 
 function source(post, mine) {
   return post.demo ? 'Demo' : mine ? 'Your' : 'Community';
@@ -18,7 +18,7 @@ const factors = [
 
 function ScoringGuide() {
   return (
-    <details className="group mt-6 rounded-2xl border border-line bg-surface text-[13px] leading-6 text-ink-2">
+    <details className="group rounded-2xl border border-line bg-surface text-[13px] leading-6 text-ink-2">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-medium text-ink">
         <Calculator size={18} className="shrink-0 text-ember" />
         How is the match score calculated?
@@ -141,15 +141,6 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
         <p className="mt-3 max-w-lg text-sm leading-6 text-ink-2">Select a request to see nearby offers for the same item and similar alternatives. Nothing is reserved until you claim an offer.</p>
         <p className="mt-5 text-sm leading-6 text-muted">Demo posts are fictional examples. Community posts come from other users.</p>
       </div> : <>
-      {selected && <div className="rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7 [overflow-wrap:anywhere]">
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="ember">{source(selected, mineIds.includes(selected.id))} request</Chip>
-          <strong className="text-sm">{selected.displayName} needs {itemPhrase(selected)}</strong>
-        </div>
-        <p className="mt-4 text-sm leading-6">{selected.demo ? selected.description.replace(/^\[Demo\]\s*/i, '') : selected.description}</p>
-        {selected.demo && <p className="mt-2 text-sm text-ember">Fictional request · Check offer labels before claiming.</p>}
-        <p className="mt-3 text-xs text-muted">{selected.zoneLabel} · {expiryLabel(selected.expiresInHours)}</p>
-      </div>}
       {selected && <ScoringGuide/>}
       {!result ? <Skeleton className="mt-5 h-44 w-full"/> : result.error ?
         <p role="alert" className="py-6 text-ember">{result.error}</p> :
