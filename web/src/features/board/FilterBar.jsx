@@ -14,7 +14,7 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
   return (
     <div className="border-y hairline py-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Segmented options={kindOptions} value={filters.kind} onChange={(kind) => onChange({ kind })} />
+        <Segmented options={kindOptions} value={filters.kind} onChange={(kind) => kind === 'all' ? onReset() : onChange({ kind })} />
 
         <div className="relative ml-auto w-full sm:w-[340px]">
           <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
@@ -37,8 +37,12 @@ export default function FilterBar({ meta, filters, onChange, onReset, dirty, cou
         </div>
       </div>
 
+      <p className="mt-4 text-[13px] leading-6 text-ink-2">
+        <strong>Everything</strong> resets filters and shows both types. <strong className="text-pine">Offers</strong> are items you can claim.
+        {' '}<strong className="text-ember">Requests</strong> are items students need.
+      </p>
       <div className="mt-5">
-        <ItemPicker all items={meta.items} value={filters.item} onChange={item => onChange({ item })} />
+        <ItemPicker all items={meta.items} value={filters.item} onChange={item => item === 'all' ? onChange({ item, q: '', customOnly: false, landmark: '', radiusKm: 3.5 }) : onChange({ item })} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">

@@ -12,6 +12,14 @@
 2. **Find a match.** Browse the board or open **Matches** for a request. Claim an available offer to reserve it.
 3. **Meet for pickup.** Both students use **Yours → Pickups → Handover chat** to agree on a public meeting place. Confirm pickup once the item changes hands.
 
+### Reading the board and matches
+
+**Everything** resets filters and shows both types of open post. **Offers** are available to claim. **Requests** show what students need. **All items** clears item, search, custom landmark and radius filters while keeping the offer or request type. The board shows a count and a card for each result.
+
+Choose **Find a match** on a request to compare offers. The highlighted request shows whose needs the score describes. An exact item matches the requested product. Alternatives share its category. “Same campus zone” means both posts use the same campus landmark for distance estimates. The pickup spot still needs to be agreed in chat.
+
+A higher score indicates a closer fit to the request. The maximum is 99 points. Expand **How is the match score calculated?** for the item, distance, recency and weather rules. Claiming always reserves the item for the person who presses Claim.
+
 ### Add a place outside the list
 
 Choose **Location → Others** and enter a public landmark such as “North reading hall”. Choose the nearest campus zone, for example Central Library. The board shows “North reading hall · near Central Library”. Distances and match scores use the selected zone. Warmline does not geocode the landmark.

@@ -72,7 +72,18 @@ try {
   await owner.locator('header').getByText('Board', { exact: true }).first().click();
   await owner.waitForTimeout(700);
   await capture(owner, 'filters');
+  const posts = owner.locator('#board article');
+  assert.equal(await posts.count(), 13);
+  for (const [label, count, kind] of [['Offers', 7, 'offer'], ['Requests', 6, 'request']]) {
+    await owner.getByRole('tab', { name: label, exact: true }).click();
+    await owner.getByText(count + ' in view', { exact: true }).waitFor();
+    assert.equal(await posts.count(), count);
+    assert.equal(await owner.locator('#board article[data-kind=' + kind + ']').count(), count);
+  }
+  await owner.getByRole('tab', { name: 'Everything' }).click();
+  await owner.getByText('13 in view').waitFor();
   await button(owner, 'Blanket').click();
+  await owner.getByText('3 in view', { exact: true }).waitFor();
   await button(owner, 'Reset').waitFor();
   await button(owner, 'All items').click();
   await owner.getByText('13 in view').waitFor();
@@ -92,6 +103,9 @@ try {
   await guest.locator('#matches').getByText(/Washed blue blanket/).first().waitFor();
   await guest.getByText('Request is live. Open Matches to see who can help.').waitFor({ state: 'hidden' });
   await capture(guest, 'matches');
+  await guest.getByText('How is the match score calculated?').click();
+  await guest.getByText(/A new offer earns/).waitFor();
+  await guest.getByText('How is the match score calculated?').click();
   const link = guest.url().replace('#/matches/', '#/r/');
   await guest.goto(link);
   await guest.reload();

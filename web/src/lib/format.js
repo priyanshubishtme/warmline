@@ -1,3 +1,8 @@
+export function itemPhrase(post) {
+  const name = post.itemLabel.toLowerCase();
+  return ['gloves', 'thermals', 'socks'].includes(post.item) ? name : 'a ' + name;
+}
+
 export function distanceLabel(km) {
   if (km === null || km === undefined) return null;
   if (km < 0.15) return 'Same zone';

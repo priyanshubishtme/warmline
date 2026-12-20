@@ -1,291 +1,131 @@
-import { EmptyArt } from '../../components/Ornaments.jsx';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Compass, Inbox, Loader2, Sparkles } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Button, Chip, ScoreRing, Skeleton } from '../../components/ui.jsx';
+import { ArrowUpRight, CheckCircle2, ChevronDown, MapPin } from 'lucide-react';
+import { Button, Chip, Skeleton } from '../../components/ui.jsx';
 import ItemArt from '../../components/ItemArt.jsx';
 import { api } from '../../lib/api.js';
-import { distanceLabel, expiryLabel } from '../../lib/format.js';
+import { expiryLabel, itemPhrase } from '../../lib/format.js';
 
-const TIERS = [
-  [90, 'Top pick'],
-  [80, 'Strong'],
-  [65, 'Good'],
-  [0, 'Possible']
-];
-
-function tierOf(score) {
-  return TIERS.find(([min]) => score >= min)?.[1] || 'Possible';
+function ScoringGuide() {
+  return <details className="group mt-4 border-y hairline py-3 text-[13px] leading-6 text-ink-2">
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-ink">
+      How is the match score calculated?
+      <ChevronDown size={16} className="transition group-open:rotate-180"/>
+    </summary>
+    <p className="mt-3">Scores measure how well an offer fits this request. They don’t rate students. Each eligible offer starts with 40 points.</p>
+    <dl className="my-3 grid gap-3 sm:grid-cols-2">
+      {[
+        ['Item · +45 or +18', 'An exact match earns 45. An alternative in the same category earns 18, like a hot water bag for a blanket request.'],
+        ['Distance · up to +22', 'The same zone earns 22. Each kilometre between zones subtracts 9 from that bonus.'],
+        ['Recency · up to +14', 'A new offer earns 14. The bonus drops by 0.35 per hour until it reaches zero.'],
+        ['Cold weather · up to +8', 'When it feels colder than 12°C, heating gets the largest bonus, followed by bedding and clothing.']
+      ].map(([title, text]) => <div key={title}><dt className="font-semibold text-ink">{title}</dt><dd>{text}</dd></div>)}
+    </dl>
+    <p>Scores are rounded and capped at 99. A tie goes to the closer offer, then the newer one. Locations are approximate, so agree on a meeting point in chat.</p>
+  </details>;
 }
 
-const REASON_TONE = { weather: 'ember', item: 'pine', distance: 'neutral', freshness: 'neutral', expiry: 'ember', open: 'pine' };
-
-function RequestRow({ post, active, onSelect }) {
-  return (
-    <button
-      onClick={() => onSelect(post.id)}
-      aria-current={active ? 'true' : undefined}
-      className={`relative w-full rounded-[14px] border p-3 text-left transition-colors ${
-        active ? 'border-line-strong' : 'border-transparent hover:bg-surface-2/70'
-      }`}
-    >
-      {active ? (
-        <motion.span
-          layoutId="request-active"
-          className="absolute inset-0 rounded-[14px] bg-surface-2"
-          transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
-        />
-      ) : null}
-      <span className="relative z-10 block">
-      <div className="flex items-start gap-2.5">
-        <ItemArt item={post.item} category={post.category} size="thumb" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="truncate text-[13px] font-semibold">{post.itemLabel}</p>
-            <span className="shrink-0 text-[10.5px] text-muted">{expiryLabel(post.expiresInHours)}</span>
-          </div>
-          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-muted">{post.description}</p>
-          <p className="mt-1 text-[10.5px] text-muted">{post.zoneLabel}</p>
+function MatchRow({ match, request, mine, onClaim }) {
+  const { post, score, reasons, distanceKm } = match;
+  const exact = request.item === post.item;
+  const cold = reasons.some(reason => reason.type === 'weather');
+  return <article className="card min-w-0 p-4 sm:p-5">
+    <div className="flex items-start gap-3">
+      <ItemArt item={post.item} category={post.category} size="tile" className="max-sm:!hidden" />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-pine">{exact ? 'Exact item' : 'Alternative in the same category'}</p>
+        <h4 className="mt-1 font-display text-[22px] leading-tight">{post.itemLabel}</h4>
+        <p className="mt-1 text-xs text-muted">Offered by {post.displayName} · {post.ageLabel}</p>
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-xs font-medium text-muted">Match score</p>
+        <p className="font-display text-3xl text-pine">{score}<span className="text-sm text-muted"> / 99</span></p>
+        <div className="mt-1 h-1.5 w-20 overflow-hidden rounded-full bg-line">
+          <div className="h-full rounded-full bg-pine" style={{ width: (score / 99 * 100) + '%' }}/>
         </div>
       </div>
-      </span>
-    </button>
-  );
+    </div>
+    <p className="mt-4 text-sm leading-6 text-ink-2">{post.description}</p>
+    <div className="mt-3 flex items-center gap-2 text-[13px] font-medium"><MapPin size={15} className="shrink-0 text-pine"/>{post.zoneLabel}</div>
+    <p className="mt-1 text-xs leading-5 text-muted">
+      {distanceKm == null ? 'Distance unavailable' : distanceKm === 0 ? 'Same campus zone as the request' : distanceKm.toFixed(1) + ' km from the request’s zone'}
+      {cold ? ' · Cold weather bonus applied' : ''}
+    </p>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t hairline pt-3">
+      <span className="text-xs text-muted">{expiryLabel(post.expiresInHours)}</span>
+      <Button size="sm" disabled={mine} onClick={() => onClaim(post)}>{mine ? 'Your offer' : 'Claim'}{!mine && <ArrowUpRight size={13}/>}</Button>
+    </div>
+  </article>;
 }
 
-function MatchRow({ match, index, onClaim }) {
-  const { post, score, reasons } = match;
-  return (
-    <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: Math.min(index * 0.04, 0.28) }}
-      className="border-b hairline py-5 sm:px-2"
-    >
-      <div className="flex gap-3 sm:gap-4">
-        <div className="hidden w-8 shrink-0 pt-1 sm:block">
-          <span className="font-display text-[26px] leading-none tabular-nums text-line-strong">
-            {String(index + 1).padStart(2, '0')}
-          </span>
-        </div>
-
-        <div className="hidden sm:block">
-          <ItemArt item={post.item} category={post.category} size="tile" />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h3 className="font-display text-[20px] leading-tight">{post.itemLabel}</h3>
-            <span className="break-all text-[11px] text-muted">
-              {post.displayName} · {distanceLabel(post.distanceKm) || post.zoneLabel}
-            </span>
-          </div>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-2">{post.description}</p>
-          {post.customLocation && <p className="mt-1 text-xs text-muted">{post.zoneLabel}</p>}
-
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {reasons.map((reason) => (
-              <Chip key={`${reason.type}-${reason.text}`} className="max-w-full !whitespace-normal" tone={REASON_TONE[reason.type] || 'neutral'}>
-                {reason.text}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-center gap-2">
-          <ScoreRing score={score} label={`${score} out of 100`} />
-          <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-muted">{tierOf(score)}</span>
-          <Button size="sm" disabled={!onClaim} onClick={() => onClaim(post)} className="mt-0.5">
-            {onClaim ? 'Claim' : 'Yours'} <ArrowUpRight size={12} />
-          </Button>
-        </div>
-      </div>
-    </motion.article>
-  );
-}
-
-export default function MatchView({ requests, selectedId, onSelect, onClaim, meta, live, mineIds, onPost }) {
-  const [state, setState] = useState({ status: 'idle', matches: [], request: null, weather: null, pool: 0, error: null });
-
-  // Nothing selected yet: show the first request's matches without touching the
-  // URL, so the single page never jumps on load. The URL only changes when the
-  // visitor picks a request, which is what makes a shared link land somewhere.
-  const [autoId, setAutoId] = useState(null);
+export default function MatchView({ requests, selectedId, onSelect, onClaim, mineIds, onPost }) {
+  const [state, setState] = useState(null);
+  const activeId = selectedId || requests[0]?.id;
   useEffect(() => {
-    if (selectedId) return;
-    if (requests.length && !requests.some(r => r.id === autoId)) setAutoId(requests[0].id);
-    if (!requests.length && autoId) setAutoId(null);
-  }, [requests, selectedId, autoId]);
-
-  const activeId = selectedId || autoId;
-
-  useEffect(() => {
-    if (!activeId) return undefined;
+    if (!activeId) return;
     const controller = new AbortController();
-    setState(current => ({ ...current, status: current.request?.id === activeId ? 'ready' : 'loading', error: null }));
-    api
-      .match({ requestId: activeId }, controller.signal)
-      .then((data) =>
-        setState({
-          status: 'ready',
-          matches: data.matches,
-          request: data.request,
-          weather: data.weather,
-          pool: data.candidatePool,
-          error: null
-        })
-      )
-      .catch((error) => {
-        if (error.name === 'AbortError') return;
-        setState({ status: 'error', matches: [], request: null, weather: null, pool: 0, error: error.message });
+    api.match({ requestId: activeId }, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setState({ id: activeId, ...data });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setState({ id: activeId, error: error.message });
       });
     return () => controller.abort();
   }, [activeId, requests]);
 
-  const selected = requests.find((r) => r.id === activeId) || (state.request?.id === activeId ? state.request : null);
+  if (!activeId) return <div className="border-y hairline py-6">
+    <p>No open requests yet. Post what you need to compare offers.</p>
+    <Button className="mt-4" onClick={onPost}>New post</Button>
+  </div>;
 
-  if (!requests.length && !selectedId) {
-    return (
-      <div className="card mx-auto max-w-lg p-10 text-center">
-        <EmptyArt kind="requests" className="mx-auto mb-4" />
-        <h3 className="font-display text-[23px]">No open requests yet</h3>
-        <p className="mx-auto mt-2 max-w-[38ch] text-[13px] leading-relaxed text-muted">
-          Matching runs from a request. Post one — a blanket, a heater, warm socks — and every nearby offer gets
-          scored against it with the reasons shown.
-        </p>
-        <Button className="mt-5" onClick={onPost}>
-          Post a request
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[312px_minmax(0,1fr)]">
-      {/* Small screens get a swipeable strip instead of a full-height list, so the
-          ranked results are visible without scrolling past six requests. */}
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:hidden">
-        {requests.map((post) => {
+  const result = state?.id === activeId ? state : null;
+  const selected = requests.find(post => post.id === activeId) || result?.request;
+  const matches = result?.matches || [];
+  return <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
+    <aside className="min-w-0 self-start lg:sticky lg:top-20">
+      <h3 className="mb-4 flex items-center gap-2 font-display text-[22px]">
+        <span className="text-ember">1.</span> Choose a request
+      </h3>
+      <select className="w-full truncate rounded-xl border border-ember bg-surface p-3 text-sm lg:hidden"
+        aria-label="Choose a request" value={activeId} onChange={event => onSelect(event.target.value)}>
+        {!requests.some(p => p.id === activeId) && <option value={activeId}>Shared request</option>}
+        {requests.map(post => <option key={post.id} value={post.id}>{post.itemLabel} · {post.displayName} · {post.zoneLabel}</option>)}
+      </select>
+      <div className="hidden max-h-[min(66vh,620px)] space-y-2 overflow-y-auto pr-2 lg:block">
+        {requests.map(post => {
           const active = post.id === activeId;
-          return (
-            <button
-              key={post.id}
-              onClick={() => onSelect(post.id)}
-              aria-current={active ? 'true' : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-left transition-colors ${
-                active ? 'border-ink bg-ink text-paper' : 'border-line bg-surface text-ink-2'
-              }`}
-            >
-              <ItemArt item={post.item} category={post.category} size="thumb" className="!h-8 !w-8 !rounded-full" />
-              <span className="text-[12px] font-medium">{post.itemLabel}</span>
-            </button>
-          );
+          return <button key={post.id} aria-pressed={active} onClick={() => onSelect(post.id)}
+            className={'flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-colors ' +
+              (active ? 'border-ember bg-ember-soft shadow-[inset_4px_0_var(--ember)]' : 'border-line bg-surface hover:border-ember')}>
+            <ItemArt item={post.item} category={post.category} size="thumb"/>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{post.itemLabel}</span>
+              <span className="mt-1 block truncate text-xs text-ink-2">{post.displayName} · {post.zoneLabel}</span>
+            </span>
+            {active && <CheckCircle2 aria-label="Selected" size={20} className="shrink-0 text-ember"/>}
+          </button>;
         })}
       </div>
-
-      <aside className="card hidden h-fit p-2 lg:sticky lg:top-24 lg:block">
-        <div className="flex items-center justify-between px-3 py-2.5">
-          <span className="eyebrow">Open requests</span>
-          <span className="text-[11px] tabular-nums text-muted">{requests.length}</span>
+    </aside>
+    <section className="min-w-0">
+      <h3 className="mb-4 flex items-center gap-2 font-display text-[22px]"><span className="text-pine">2.</span> Compare offers</h3>
+      {selected && <div className="rounded-2xl border border-line bg-surface px-5 py-4 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone="ember">Selected request</Chip>
+          <strong className="text-sm">{selected.displayName} needs {itemPhrase(selected)}</strong>
         </div>
-        <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
-          {requests.map((post) => (
-            <RequestRow key={post.id} post={post} active={post.id === activeId} onSelect={onSelect} />
-          ))}
-        </div>
-      </aside>
-
-      <section className="min-w-0">
-        <div className="mb-2 border-b hairline pb-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="eyebrow">Ranked for</p>
-              <h2 className="mt-1.5 font-display text-[26px] leading-tight">
-                {selected ? selected.itemLabel : 'Pick a request'}
-              </h2>
-              {selected ? (
-                <p className="mt-1 text-[12.5px] text-muted">
-                  {selected.zoneLabel} · posted {selected.ageLabel} · {expiryLabel(selected.expiresInHours)}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Chip tone="pine">
-                <Sparkles size={11} /> {state.pool} open offers checked
-              </Chip>
-              {state.weather?.now && state.weather?.severity ? (
-                <Chip tone={state.weather.severity.score >= 70 ? 'ember' : 'neutral'}>
-                  {state.weather.severity.label} · feels like {Math.round(state.weather.now.apparentC)}°
-                </Chip>
-              ) : null}
-            </div>
-          </div>
-        </div>
-
-        {state.status === 'loading' ? (
-          <div className="space-y-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="card flex items-center gap-4 p-5">
-                <Skeleton className="h-16 w-16 rounded-2xl" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-4 w-40" />
-                  <Skeleton className="h-3 w-full" />
-                  <Skeleton className="h-3 w-2/3" />
-                </div>
-                <Skeleton className="h-[62px] w-[62px] rounded-full" />
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {state.status === 'error' ? (
-          <div className="card p-6 text-[13px] text-ember">{state.error}</div>
-        ) : null}
-
-        {state.status === 'ready' && state.matches.length === 0 ? (
-          <div className="card p-10 text-center">
-            <EmptyArt kind="search" className="mx-auto mb-4" />
-            <h3 className="font-display text-[22px]">No live offer answers this yet</h3>
-            <p className="mx-auto mt-2 max-w-[40ch] text-[13px] leading-relaxed text-muted">
-              Nothing in this category is open within 3.5 km right now. The request stays on the board until it
-              expires. Refresh the page to check for new offers.
-            </p>
-          </div>
-        ) : null}
-
-        {state.status === 'ready' && state.matches.length > 0 ? (
-          <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={selectedId}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="space-y-3"
-          >
-            {state.matches.map((match, index) => (
-              <MatchRow key={match.post.id} match={match} index={index} onClaim={mineIds.includes(match.post.id) ? null : onClaim} />
-            ))}
-
-            <details className="group card p-4 text-[12.5px] text-ink-2">
-              <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
-                <ChevronDown size={14} className="transition group-open:rotate-180" /> How this ranking works
-              </summary>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <p>Exact item +45 · same category +18 · base 40</p>
-                <p>Distance up to +22, losing 9 per km</p>
-                <p>Freshness up to +14, losing 0.35 per hour</p>
-                <p>Cold bonus up to +8, weighted by category</p>
-              </div>
-              <p className="mt-3 text-muted">
-                Claimed, resolved and expired posts are removed before scoring, so a rank never points at
-                something that is gone. Scores are capped at 99. Ties favor closer offers, then newer ones.
-              </p>
-            </details>
-          </motion.div>
-          </AnimatePresence>
-        ) : null}
-      </section>
-    </div>
-  );
+        <p className="mt-2 text-sm leading-6">{selected.description}</p>
+        <p className="mt-2 text-xs text-muted">{selected.zoneLabel} · {expiryLabel(selected.expiresInHours)}</p>
+      </div>}
+      <ScoringGuide/>
+      {!result ? <Skeleton className="mt-5 h-44 w-full"/> : result.error ?
+        <p role="alert" className="py-6 text-ember">{result.error}</p> :
+        <div className="mt-5 space-y-4">
+          <p aria-live="polite" className="text-sm font-medium text-pine">{matches.length} matching {matches.length === 1 ? 'offer' : 'offers'} · Highest score first</p>
+          {!matches.length && <p className="text-sm leading-6 text-ink-2">There are no open offers in this category within 3.5 km. Choose another request or check back later.</p>}
+          {matches.map(match => <MatchRow key={match.post.id} request={selected} match={match}
+            mine={mineIds.includes(match.post.id)} onClaim={onClaim}/>)}
+        </div>}
+    </section>
+  </div>;
 }

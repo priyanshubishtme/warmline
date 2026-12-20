@@ -2,11 +2,10 @@ import { EmptyArt } from '../../components/Ornaments.jsx';
 import { AlertTriangle, Plus, RefreshCw } from 'lucide-react';
 
 import { Button, Skeleton } from '../../components/ui.jsx';
-import FeatureCard from './FeatureCard.jsx';
 import CompactRow from './CompactRow.jsx';
 
 const LEAD_LABELS = {
-  newest: 'Newest post',
+  newest: 'Newest first',
   closest: 'Closest to you',
   ending: 'Ending soonest',
   warmth: 'Warmest first'
@@ -19,7 +18,7 @@ function Skeletons() {
   </div>;
 }
 
-export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRetry, onPost, hasFilters, sort }) {
+export default function BoardView({ state, mineIds, onClaim, onMatch, onRetry, onPost, hasFilters, sort }) {
   if (state.status === 'loading') return <Skeletons />;
 
   if (state.status === 'error') {
@@ -41,11 +40,11 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
     return (
       <div className="card mx-auto max-w-lg p-10 text-center">
         <EmptyArt kind={hasFilters ? 'search' : 'board'} className="mx-auto mb-4" />
-        <h3 className="font-display text-[23px]">{hasFilters ? 'Nothing matches those filters' : 'The board is empty'}</h3>
+        <h3 className="font-display text-[23px]">{hasFilters ? 'Nothing matches those filters' : 'No open posts nearby'}</h3>
         <p className="mx-auto mt-2 max-w-[38ch] text-[13px] leading-relaxed text-muted">
           {hasFilters
             ? 'Widen the radius, clear the item filter, or post what you need — someone nearby probably has it.'
-            : 'Post the first offer or request. It takes four fields and leaves the board on its own.'}
+            : 'Choose a different campus zone or add an offer or request.'}
         </p>
         <Button className="mt-5" onClick={onPost}>
           <Plus size={15} /> Post something
@@ -54,15 +53,17 @@ export default function BoardView({ state, meta, mineIds, onClaim, onMatch, onRe
     );
   }
 
-  const [lead, ...others] = state.posts;
+  const count = state.posts.length;
   return (
-    <div className="space-y-7">
-      <FeatureCard key={lead.id} post={lead} leadLabel={LEAD_LABELS[sort] || LEAD_LABELS.newest}
-        isMine={mineIds.includes(lead.id)} ttlHours={meta?.ttlHours} onClaim={onClaim} onMatch={onMatch} />
-      {others.length > 0 && <div className="divide-y divide-line border-b hairline">
-        {others.map(post => <CompactRow key={post.id} post={post} isMine={mineIds.includes(post.id)}
+    <div>
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-2xl">{count} open {count === 1 ? 'post' : 'posts'}</h3>
+        <span className="text-sm text-muted">{LEAD_LABELS[sort]}</span>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {state.posts.map(post => <CompactRow key={post.id} post={post} isMine={mineIds.includes(post.id)}
           onClaim={onClaim} onMatch={onMatch} />)}
-      </div>}
+      </div>
     </div>
   );
 }

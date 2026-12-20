@@ -331,9 +331,9 @@ export default function App() {
             <h2 id="how-title" className="font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-tight">How Warmline works</h2>
             <ol className="mt-8 grid gap-7 md:grid-cols-3 lg:gap-12">
               {[
-                ['Offer or ask', 'Choose New post to share a spare item or request one. Pick a campus zone or add a public landmark.'],
-                ['Find a match', 'Browse offers or open Matches from your request. Claim an offer to reserve it and start a private chat.'],
-                ['Meet for pickup', 'Both students open Yours → Pickups to agree on a time and place. Confirm pickup after the exchange.']
+                ['Give or ask', 'Have a spare blanket? Choose New post → I can give to make an offer. Need one? Choose I need to post a request.'],
+                ['Compare offers', 'Choose Find a match on a request to see available items. You can also claim an offer straight from the board.'],
+                ['Chat and collect', 'Claiming reserves the item for you. Both students open Yours → Pickups to chat, agree where to meet and confirm pickup.']
               ].map(([title, text], i) => (
                 <li key={title} className="flex items-start gap-4">
                   <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ember/40 font-display text-lg text-ember">{i + 1}</span>
@@ -379,10 +379,9 @@ export default function App() {
                 onReset={() => updateFilters({ kind: 'all', item: 'all', q: '', customOnly: false, landmark: '', radiusKm: 3.5 })}
               />
 
-              <div className="mt-10">
+              <div className="mt-8">
                 <BoardView
                   state={board}
-                  meta={meta}
                   mineIds={mineIds}
                   onClaim={setClaimTarget}
                   onMatch={startMatch}
@@ -404,7 +403,7 @@ export default function App() {
                   Find a match
                 </h2>
                 <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
-                  Choose a request to compare nearby offers. Each score shows how the item, distance, age and current weather affect the match.
+                  Select a student’s request to compare offers within 3.5 km of their campus zone. Claiming an offer reserves it for you, even if someone else posted the request.
                 </p>
               </div>
               <MatchView
@@ -413,8 +412,6 @@ export default function App() {
                 onSelect={selectRequest} mineIds={mineIds}
                 onClaim={setClaimTarget}
                 onPost={() => setSheetOpen(true)}
-                meta={meta}
-                live={live.data}
               />
             </motion.div>
           </section>

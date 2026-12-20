@@ -15,11 +15,11 @@ export function useBoard(filters, { enabled, refreshKey = 0 }) {
       api
         .board(filters, controller.signal)
         .then((data) =>
-          setState({ status: 'ready', posts: data.posts, stats: data.stats, error: null })
+          !controller.signal.aborted && setState({ status: 'ready', posts: data.posts, stats: data.stats, error: null })
         )
         .catch((error) => {
           if (error.name === 'AbortError') return;
-          setState({ status: 'error', posts: [], stats: { offers: 0, requests: 0 }, error: error.message });
+          !controller.signal.aborted && setState({ status: 'error', posts: [], stats: { offers: 0, requests: 0 }, error: error.message });
         });
     }, delay);
 
