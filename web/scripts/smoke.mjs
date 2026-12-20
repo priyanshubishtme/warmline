@@ -95,6 +95,13 @@ try {
   guest.on('pageerror', e => errors.push(e.message));
   await guest.goto('http://localhost:5411');
   await guest.getByText('14 in view').waitFor();
+  const picker = guest.locator('#matches');
+  await picker.getByText('Which request would you like to explore?').waitFor();
+  assert.equal(await picker.locator('[aria-pressed=true]').count(), 0);
+  await picker.getByRole('button', { name: /Demo/ }).first().click();
+  await picker.getByText('Demo request', { exact: true }).waitFor();
+  await guest.goto('http://localhost:5411/#/matches');
+  await picker.getByText('Which request would you like to explore?').waitFor();
   await guest.getByLabel('Your zone').selectOption('other');
   await guest.getByLabel('Filter by landmark').fill('north reading');
   await guest.getByText('1 in view', { exact: true }).waitFor();

@@ -5,6 +5,10 @@ import ItemArt from '../../components/ItemArt.jsx';
 import { api } from '../../lib/api.js';
 import { expiryLabel, itemPhrase } from '../../lib/format.js';
 
+function source(post, mine) {
+  return post.demo ? 'Demo' : mine ? 'Your' : 'Community';
+}
+
 const factors = [
   ['Item', '+45 or +18', 'Exact items earn 45 points. A related item, like a hot water bag for a blanket request, earns 18.'],
   ['Distance', 'Up to +22', 'Start at 22 for the same zone. Subtract 9 per kilometre, down to zero.'],
@@ -53,7 +57,7 @@ function MatchRow({ match, request, mine, onClaim }) {
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-pine">{exact ? 'Exact match' : 'Related item'}{cold && ' · Cold weather bonus'}</p>
           <h4 className="mt-1 font-display text-2xl leading-tight">{post.itemLabel}</h4>
-          <p className="mt-1.5 text-xs text-muted">{post.displayName} · {expiryLabel(post.expiresInHours)}</p>
+          <p className="mt-1.5 text-xs text-muted">{source(post, mine)} offer · {post.displayName} · {expiryLabel(post.expiresInHours)}</p>
         </div>
         <div className="shrink-0 text-right">
           <p className="text-xs font-medium text-muted">Match score</p>
@@ -79,7 +83,7 @@ function MatchRow({ match, request, mine, onClaim }) {
 
 export default function MatchView({ requests, selectedId, onSelect, onClaim, mineIds, onPost }) {
   const [state, setState] = useState(null);
-  const activeId = selectedId || requests[0]?.id;
+  const activeId = selectedId;
   useEffect(() => {
     if (!activeId) return;
     const controller = new AbortController();
@@ -93,23 +97,24 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
     return () => controller.abort();
   }, [activeId, requests]);
 
-  if (!activeId) return <div className="border-y hairline py-6">
+  if (!activeId && !requests.length) return <div className="border-y hairline py-6">
     <p>No open requests yet. Post what you need to compare offers.</p>
     <Button className="mt-4" onClick={onPost}>New post</Button>
   </div>;
 
-  const result = state?.id === activeId ? state : null;
+  const result = activeId && state?.id === activeId ? state : null;
   const selected = requests.find(post => post.id === activeId) || result?.request;
   const matches = result?.matches || [];
   return <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-14">
     <aside className="min-w-0 self-start lg:sticky lg:top-20">
       <h3 className="mb-6 flex items-center gap-2.5 font-display text-[24px]">
-        <span className="text-ember">1.</span> Choose a request
+        Open requests
       </h3>
       <select className="w-full truncate rounded-xl border border-ember bg-surface p-3 text-sm lg:hidden"
-        aria-label="Choose a request" value={activeId} onChange={event => onSelect(event.target.value)}>
-        {!requests.some(p => p.id === activeId) && <option value={activeId}>Shared request</option>}
-        {requests.map(post => <option key={post.id} value={post.id}>{post.itemLabel} · {post.displayName} · {post.zoneLabel}</option>)}
+        aria-label="Choose a request" value={activeId || ''} onChange={event => onSelect(event.target.value)}>
+        <option value="">Select a request…</option>
+        {activeId && !requests.some(p => p.id === activeId) && <option value={activeId || ''}>Shared request</option>}
+        {requests.map(post => <option key={post.id} value={post.id}>{source(post, mineIds.includes(post.id))} request · {post.itemLabel} · {post.displayName} · {post.zoneLabel}</option>)}
       </select>
       <div className="hidden max-h-[min(66vh,620px)] divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface px-2 py-2 lg:block">
         {requests.map(post => {
@@ -119,7 +124,9 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
               (active ? 'bg-ember-soft shadow-[inset_4px_0_var(--ember)]' : 'hover:bg-surface-2')}>
             <ItemArt item={post.item} category={post.category} size="thumb"/>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{post.itemLabel}</span>
+              <span className="flex flex-wrap items-center justify-between gap-1 text-sm font-semibold">{post.itemLabel}
+                <span className="text-xs font-medium text-muted">{mineIds.includes(post.id) ? 'Yours' : source(post, false)}</span>
+              </span>
               <span className="mt-1 block truncate text-xs text-ink-2">{post.displayName} · {post.zoneLabel}</span>
             </span>
             {active && <CheckCircle2 aria-label="Selected" size={20} className="shrink-0 text-ember"/>}
@@ -128,16 +135,22 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
       </div>
     </aside>
     <section className="min-w-0">
-      <h3 className="mb-6 flex items-center gap-2.5 font-display text-[24px]"><span className="text-pine">2.</span> Compare offers</h3>
+      <h3 className="mb-6 flex items-center gap-2.5 font-display text-[24px]">{selected ? `Offers for ${itemPhrase(selected)}` : 'Nearby offers'}</h3>
+      {!activeId ? <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+        <p className="font-display text-xl">Which request would you like to explore?</p>
+        <p className="mt-3 max-w-lg text-sm leading-6 text-ink-2">Select a request to see nearby offers for the same item and similar alternatives. Nothing is reserved until you claim an offer.</p>
+        <p className="mt-5 text-sm leading-6 text-muted">Demo posts are fictional examples. Community posts come from other users.</p>
+      </div> : <>
       {selected && <div className="rounded-2xl border border-line bg-surface px-5 py-6 sm:px-7 [overflow-wrap:anywhere]">
         <div className="flex flex-wrap items-center gap-2">
-          <Chip tone="ember">Selected request</Chip>
+          <Chip tone="ember">{source(selected, mineIds.includes(selected.id))} request</Chip>
           <strong className="text-sm">{selected.displayName} needs {itemPhrase(selected)}</strong>
         </div>
         <p className="mt-4 text-sm leading-6">{selected.description}</p>
+        {selected.demo && <p className="mt-2 text-sm text-ember">This request is fictional. Check each offer’s label before claiming.</p>}
         <p className="mt-3 text-xs text-muted">{selected.zoneLabel} · {expiryLabel(selected.expiresInHours)}</p>
       </div>}
-      <ScoringGuide/>
+      {selected && <ScoringGuide/>}
       {!result ? <Skeleton className="mt-5 h-44 w-full"/> : result.error ?
         <p role="alert" className="py-6 text-ember">{result.error}</p> :
         <div className="mt-9">
@@ -148,6 +161,7 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
             mine={mineIds.includes(match.post.id)} onClaim={onClaim}/>)}
           </div>
         </div>}
+      </>}
     </section>
   </div>;
 }

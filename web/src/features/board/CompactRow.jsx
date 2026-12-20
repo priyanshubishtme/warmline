@@ -16,6 +16,7 @@ export default function CompactRow({ post, isMine, onClaim, onMatch }) {
               (offer ? 'bg-pine-soft text-pine' : 'bg-ember-soft text-ember')}>
               <Icon size={13}/>{offer ? 'Offer' : 'Request'}
             </span>
+            {post.demo && <span className="text-xs font-semibold text-ember">Demo</span>}
             <span className="text-xs text-muted">{isMine ? 'Yours' : expiryLabel(post.expiresInHours)}</span>
           </div>
           <h3 className="mt-1 font-display text-[21px] leading-tight">{post.itemLabel}</h3>

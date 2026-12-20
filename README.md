@@ -16,7 +16,7 @@
 
 **Everything** resets filters and shows both types of open post. **Offers** are available to claim. **Requests** show what students need. **All items** clears item, search, custom landmark and radius filters while keeping the offer or request type. The board shows a count and a card for each result.
 
-Choose **Find a match** on a request to compare offers. The highlighted request shows whose needs the score describes. An exact item matches the requested product. Alternatives share its category. “Same campus zone” means both posts use the same campus landmark for distance estimates. The pickup spot still needs to be agreed in chat.
+Open **Matches** to browse without a preselected request. Choosing **Find a match** on the board or following a shared link opens that specific request. **Demo** means a fictional example. **Community** means a user-submitted post. Each offer has its own label. The highlighted request shows whose needs the score describes. An exact item matches the requested product. Alternatives share its category. “Same campus zone” means both posts use the same campus landmark for distance estimates. The pickup spot still needs to be agreed in chat.
 
 A higher score indicates a closer fit to the request. The maximum is 99 points. Expand **How is the match score calculated?** for the item, distance, recency and weather rules. Claiming always reserves the item for the person who presses Claim.
 

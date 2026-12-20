@@ -403,7 +403,7 @@ export default function App() {
                   Find a match
                 </h2>
                 <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
-                  Compare offers within 3.5 km of the request’s zone. Claiming an item reserves it for you.
+                  Explore offers within 3.5 km of a request. Claiming an offer reserves it for you, even when someone else posted the request.
                 </p>
               </div>
               <MatchView
