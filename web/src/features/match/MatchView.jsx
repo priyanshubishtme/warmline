@@ -83,6 +83,7 @@ function MatchRow({ match, request, mine, onClaim }) {
 
 export default function MatchView({ requests, selectedId, onSelect, onClaim, mineIds, onPost }) {
   const [state, setState] = useState(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const activeId = selectedId;
   useEffect(() => {
     if (!activeId) return;
@@ -105,21 +106,21 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
   const result = activeId && state?.id === activeId ? state : null;
   const selected = requests.find(post => post.id === activeId) || result?.request;
   const matches = result?.matches || [];
-  return <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-14">
+  return <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-14">
     <aside className="min-w-0 self-start lg:sticky lg:top-20">
-      <h3 className="mb-6 flex items-center gap-2.5 font-display text-[24px]">
-        Open requests
-      </h3>
-      <select className="w-full truncate rounded-xl border border-ember bg-surface p-3 text-sm lg:hidden"
-        aria-label="Choose a request" value={activeId || ''} onChange={event => onSelect(event.target.value)}>
-        <option value="">Select a request…</option>
-        {activeId && !requests.some(p => p.id === activeId) && <option value={activeId || ''}>Shared request</option>}
-        {requests.map(post => <option key={post.id} value={post.id}>{source(post, mineIds.includes(post.id))} request · {post.itemLabel} · {post.displayName} · {post.zoneLabel}</option>)}
-      </select>
-      <div className="hidden max-h-[min(66vh,620px)] divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface px-2 py-2 lg:block">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-[22px]">Open requests</h3>
+        {activeId && <button aria-expanded={pickerOpen} aria-controls="request-options"
+          onClick={() => setPickerOpen(open => !open)}
+          className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-3 text-sm font-medium lg:hidden">
+          {pickerOpen ? 'Close' : 'Change request'}
+          <ChevronDown size={16} className={pickerOpen ? 'rotate-180' : ''}/>
+        </button>}
+      </div>
+      <div id="request-options" className={`mt-4 max-h-[min(55vh,620px)] divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface p-2 lg:block lg:max-h-[min(66vh,620px)] ${activeId && !pickerOpen ? 'hidden' : ''}`}>
         {requests.map(post => {
           const active = post.id === activeId;
-          return <button key={post.id} aria-pressed={active} onClick={() => onSelect(post.id)}
+          return <button key={post.id} aria-pressed={active} onClick={() => { setPickerOpen(false); onSelect(post.id); }}
             className={'flex w-full items-center gap-3 rounded-xl p-4 text-left transition-colors ' +
               (active ? 'bg-ember-soft shadow-[inset_4px_0_var(--ember)]' : 'hover:bg-surface-2')}>
             <ItemArt item={post.item} category={post.category} size="thumb"/>
@@ -135,7 +136,6 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
       </div>
     </aside>
     <section className="min-w-0">
-      <h3 className="mb-6 flex items-center gap-2.5 font-display text-[24px]">{selected ? `Offers for ${itemPhrase(selected)}` : 'Nearby offers'}</h3>
       {!activeId ? <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
         <p className="font-display text-xl">Which request would you like to explore?</p>
         <p className="mt-3 max-w-lg text-sm leading-6 text-ink-2">Select a request to see nearby offers for the same item and similar alternatives. Nothing is reserved until you claim an offer.</p>
@@ -146,8 +146,8 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
           <Chip tone="ember">{source(selected, mineIds.includes(selected.id))} request</Chip>
           <strong className="text-sm">{selected.displayName} needs {itemPhrase(selected)}</strong>
         </div>
-        <p className="mt-4 text-sm leading-6">{selected.description}</p>
-        {selected.demo && <p className="mt-2 text-sm text-ember">This request is fictional. Check each offer’s label before claiming.</p>}
+        <p className="mt-4 text-sm leading-6">{selected.demo ? selected.description.replace(/^\[Demo\]\s*/i, '') : selected.description}</p>
+        {selected.demo && <p className="mt-2 text-sm text-ember">Fictional request · Check offer labels before claiming.</p>}
         <p className="mt-3 text-xs text-muted">{selected.zoneLabel} · {expiryLabel(selected.expiresInHours)}</p>
       </div>}
       {selected && <ScoringGuide/>}
