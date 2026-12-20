@@ -41,6 +41,8 @@ A message asking for a blanket can disappear in a busy hostel chat. By the time 
 
 ![Ranked blanket offers](docs/matches.jpg)
 
+[View the expanded scoring guide](docs/scoring.jpg) for a worked example showing how a related item earns 82 points.
+
 ## One profile, two roles
 
 You can give a jacket and request a blanket on the same profile. The owner of each offer is its giver. The person who claims it is its collector. Posting a request alone never reserves an item. A private chat starts only when someone claims an offer. Demo givers are fictional and cannot respond.

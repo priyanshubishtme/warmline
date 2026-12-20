@@ -327,9 +327,9 @@ export default function App() {
             </div>
           </section>
 
-          <section aria-labelledby="how-title" className="mx-auto max-w-[1200px] px-5 pt-14 lg:px-8 lg:pt-20">
+          <section aria-labelledby="how-title" className="mx-auto max-w-[1200px] px-5 pt-16 lg:px-8 lg:pt-24">
             <h2 id="how-title" className="font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-tight">How Warmline works</h2>
-            <ol className="mt-8 grid gap-7 md:grid-cols-3 lg:gap-12">
+            <ol className="mt-10 grid gap-9 md:grid-cols-3 lg:gap-14">
               {[
                 ['Give or ask', 'Have a spare blanket? Choose New post → I can give to make an offer. Need one? Choose I need to post a request.'],
                 ['Compare offers', 'Choose Find a match on a request to see available items. You can also claim an offer straight from the board.'],
@@ -339,7 +339,7 @@ export default function App() {
                   <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-ember/40 font-display text-lg text-ember">{i + 1}</span>
                   <div>
                     <h3 className="font-display text-[21px]">{title}</h3>
-                    <p className="mt-2 max-w-[38ch] text-sm leading-6 text-ink-2">{text}</p>
+                    <p className="mt-3 max-w-[38ch] text-sm leading-7 text-ink-2">{text}</p>
                   </div>
                 </li>
               ))}
@@ -394,16 +394,16 @@ export default function App() {
             </motion.div>
           </section>
 
-          <SnowRidge className="mt-16" />
-          <section id="matches" className="mx-auto max-w-[1200px] scroll-mt-28 px-5 pt-10 lg:px-8">
+          <SnowRidge className="mt-20 lg:mt-24" />
+          <section id="matches" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pt-14 lg:px-8">
             <motion.div {...REVEAL}>
-              <div className="mb-7 max-w-2xl">
+              <div className="mb-10 max-w-2xl">
                 <Eyebrow mark="match">Matches</Eyebrow>
                 <h2 className="mt-2 font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-[-0.015em]">
                   Find a match
                 </h2>
                 <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
-                  Select a student’s request to compare offers within 3.5 km of their campus zone. Claiming an offer reserves it for you, even if someone else posted the request.
+                  Compare offers within 3.5 km of the request’s zone. Claiming an item reserves it for you.
                 </p>
               </div>
               <MatchView
@@ -416,10 +416,10 @@ export default function App() {
             </motion.div>
           </section>
 
-          <SnowRidge className="mt-14" />
-          <section id="yours" className="mx-auto max-w-[1200px] scroll-mt-28 px-5 pb-16 pt-10 lg:px-8">
+          <SnowRidge className="mt-20" />
+          <section id="yours" className="mx-auto max-w-[1200px] scroll-mt-28 px-5 pb-16 pt-14 lg:px-8">
             <motion.div {...REVEAL}>
-              <div className="mb-7 max-w-2xl">
+              <div className="mb-10 max-w-2xl">
                 <Eyebrow mark="yours">Your posts</Eyebrow>
                 <h2 className="mt-2 font-display text-[clamp(28px,3.2vw,40px)] leading-tight tracking-[-0.015em]">
                   Your handovers

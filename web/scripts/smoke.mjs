@@ -17,6 +17,7 @@ const errors = [];
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 async function capture(page, name) {
   if (!process.env.SCREENSHOTS) return;
+  if (process.env.SCREENSHOTS === 'matches' && !['matches', 'scoring', 'guide'].includes(name)) return;
   await page.waitForTimeout(800);
   await page.screenshot({ path: '../docs/' + name + '.jpg', quality: 92 });
 }
@@ -105,6 +106,12 @@ try {
   await capture(guest, 'matches');
   await guest.getByText('How is the match score calculated?').click();
   await guest.getByText(/A new offer earns/).waitFor();
+  await guest.getByText('Example · 82 points').waitFor();
+  await guest.locator('#matches details').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await capture(guest, 'scoring');
+  await guest.setViewportSize({ width: 320, height: 800 });
+  assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth), 320);
+  await guest.setViewportSize({ width: 1280, height: 720 });
   await guest.getByText('How is the match score calculated?').click();
   const link = guest.url().replace('#/matches/', '#/r/');
   await guest.goto(link);
