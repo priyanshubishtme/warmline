@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Calculator, CheckCircle2, ChevronDown, MapPin } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronDown, MapPin } from 'lucide-react';
 import { Button, Skeleton } from '../../components/ui.jsx';
 import ItemArt from '../../components/ItemArt.jsx';
 import { api } from '../../lib/api.js';
@@ -7,42 +7,6 @@ import { expiryLabel } from '../../lib/format.js';
 
 function source(post, mine) {
   return post.demo ? 'Demo' : mine ? 'Your' : 'Community';
-}
-
-const factors = [
-  ['Item', '+45 or +18', 'Exact items earn 45 points. A related item, like a hot water bag for a blanket request, earns 18.'],
-  ['Distance', 'Up to +22', 'Start at 22 for the same zone. Subtract 9 per kilometre, down to zero.'],
-  ['Recency', 'Up to +14', 'A new offer earns 14 points. It loses 0.35 per hour until the bonus reaches zero.'],
-  ['Weather', 'Up to +8', 'Below a feels-like temperature of 12°C, heating gets the largest bonus, then bedding, then clothing.']
-];
-
-function ScoringGuide() {
-  return (
-    <details className="group rounded-2xl border border-line bg-surface text-[13px] leading-6 text-ink-2">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 font-medium text-ink">
-        <Calculator size={18} className="shrink-0 text-ember" />
-        How is the match score calculated?
-        <ChevronDown size={16} className="ml-auto shrink-0 transition group-open:rotate-180" />
-      </summary>
-      <div className="border-t hairline px-5 py-5 sm:px-6">
-        <p className="font-display text-lg text-ink">40 base points + four bonuses</p>
-        <p className="mt-1">The score measures how well an offer fits the request. It never rates the student.</p>
-        <dl className="my-5 divide-y divide-line border-y hairline">
-          {factors.map(([label, points, description]) => (
-            <div key={label} className="py-3">
-              <dt className="flex justify-between gap-3 font-semibold text-ink">
-                {label}<span className="tabular-nums text-pine">{points}</span>
-              </dt>
-              <dd className="mt-1">{description}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="font-medium text-ink">Example · 82 points</p>
-        <p>40 base + 18 for a related item + 13 for 1 km + 7 for a 20-hour-old offer + 4 for cold weather.</p>
-        <p className="mt-3 text-xs leading-5 text-muted">Scores round to the nearest point and stop at 99. Ties favor closer offers, then newer ones.</p>
-      </div>
-    </details>
-  );
 }
 
 function MatchRow({ match, request, mine, onClaim }) {
@@ -106,7 +70,7 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
   const result = activeId && state?.id === activeId ? state : null;
   const selected = requests.find(post => post.id === activeId) || result?.request;
   const matches = result?.matches || [];
-  return <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-14">
+  return <div className="grid min-w-0 grid-cols-1 gap-7 lg:grid-cols-[330px_minmax(0,1fr)] lg:gap-14">
     <aside className="min-w-0 self-start lg:sticky lg:top-20">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-[22px]">Open requests</h3>
@@ -140,19 +104,21 @@ export default function MatchView({ requests, selectedId, onSelect, onClaim, min
         <p className="font-display text-xl">Which request would you like to explore?</p>
         <p className="mt-3 max-w-lg text-sm leading-6 text-ink-2">Select a request to see nearby offers for the same item and similar alternatives. Nothing is reserved until you claim an offer.</p>
         <p className="mt-5 text-sm leading-6 text-muted">Demo posts are fictional examples. Community posts come from other users.</p>
-      </div> : <>
-      {selected && <ScoringGuide/>}
-      {!result ? <Skeleton className="mt-5 h-44 w-full"/> : result.error ?
+      </div> : !result ? <Skeleton className="h-44 w-full"/> : result.error ?
         <p role="alert" className="py-6 text-ember">{result.error}</p> :
-        <div className="mt-9">
-          <p aria-live="polite" className="mb-1 border-b hairline pb-4 text-sm font-medium text-pine">{matches.length} matching {matches.length === 1 ? 'offer' : 'offers'} · Highest score first</p>
+        <div>
+          <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b hairline pb-4">
+            <h3 aria-live="polite" className="font-display text-[22px]">
+              {matches.length} matching {matches.length === 1 ? 'offer' : 'offers'}
+            </h3>
+            {matches.length > 1 && <span className="text-xs font-medium text-muted">Highest score first</span>}
+          </header>
           {!matches.length && <p className="py-6 text-sm leading-6 text-ink-2">There are no open offers in this category within 3.5 km. Choose another request or check back later.</p>}
           <div className="divide-y divide-line">
             {matches.map(match => <MatchRow key={match.post.id} request={selected} match={match}
-            mine={mineIds.includes(match.post.id)} onClaim={onClaim}/>)}
+              mine={mineIds.includes(match.post.id)} onClaim={onClaim}/>)}
           </div>
         </div>}
-      </>}
     </section>
   </div>;
 }

@@ -18,7 +18,7 @@
 
 Open **Matches** to browse without a preselected request. Choosing **Find a match** on the board or following a shared link opens that specific request. **Demo** means a fictional example. **Community** means a user-submitted post. Each offer has its own label. The highlighted request shows whose needs the score describes. An exact item matches the requested product. Alternatives share its category. “Same campus zone” means both posts use the same campus landmark for distance estimates. The pickup spot still needs to be agreed in chat.
 
-A higher score indicates a closer fit to the request. The maximum is 99 points. Expand **How is the match score calculated?** for the item, distance, recency and weather rules. Claiming always reserves the item for the person who presses Claim.
+A higher score indicates a closer fit to the request. The maximum is 99 points. See [How matching works](#how-matching-works) for the calculation. Claiming always reserves the item for the person who presses Claim.
 
 ### Add a place outside the list
 
@@ -41,7 +41,18 @@ A message asking for a blanket can disappear in a busy hostel chat. By the time 
 
 ![Ranked blanket offers](docs/matches.jpg)
 
-[View the expanded scoring guide](docs/scoring.jpg) for a worked example showing how a related item earns 82 points.
+## How matching works
+
+The score measures how closely an offer fits a request. It never rates the giver. Warmline adds four bonuses to **40 base points**, rounds the total to the nearest whole number and caps it at **99**. Ties favor closer offers, then newer ones.
+
+| Bonus | Points |
+| --- | --- |
+| Item | 45 for the exact item or 18 for another item in the same category |
+| Distance | 22 minus 9 per kilometre, with a minimum of zero. Unknown distances earn zero. |
+| Recency | 14 minus 0.35 per hour since posting, with a minimum of zero |
+| Cold weather | Below 12°C feels-like temperature, add half a point per degree below 12, capped at 8. Multiply by 1 for heating, 0.9 for bedding or 0.45 for other categories and round the bonus. Otherwise add zero. |
+
+For example, a related item 1 km away, posted 20 hours ago with a 4-point weather bonus, scores **40 + 18 + 13 + 7 + 4 = 82**.
 
 ## One profile, two roles
 
