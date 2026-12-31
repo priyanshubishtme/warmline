@@ -2,6 +2,10 @@
 
 **Share winter essentials on campus.** Students offer spare blankets, jackets and heaters or ask for what they need. Warmline ranks nearby offers, explains each match and opens a handover chat when someone claims an item.
 
+**Where to start**
+
+Use a sample request for a winter item and compare nearby offers. Agree on a public campus collection point in the handover chat. Keep personal contact information off the public board.
+
 [Live website](https://6ujmpshxtj.execute-api.ap-south-1.amazonaws.com) · [Run locally](#run-locally) · [Architecture and API](docs/ARCHITECTURE.md) · [Deploy on AWS](docs/DEPLOY-AWS.md) · [Demo](DEMO.md) · [Credits](CREDITS.md)
 
 ![Illustrated Warmline campus board](docs/board-light.jpg)
