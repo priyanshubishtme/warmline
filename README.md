@@ -137,3 +137,7 @@ The live Mumbai stack uses `template-regional.yaml` and `./scripts/deploy.ps1 -R
 - Before a campus rollout, add verified membership, reporting, moderation, abuse controls and a reviewed retention policy.
 
 [Dark theme](docs/dark.jpg) · [Mobile layout](docs/mobile.jpg) · [Handover chat](docs/chat.jpg)
+
+## License
+
+The [MIT license](LICENSE) covers original source code by Priyanshu Bisht. It excludes artwork, fonts, media, datasets, model files and third-party code. Those materials retain their respective terms. See [credits](CREDITS.md) for attribution.
